@@ -1,6 +1,10 @@
+import contextlib
+import io
+import tempfile
 import unittest
+from pathlib import Path
 
-from next import GraphError, ready
+from next import GraphError, main, ready
 
 PLAN = """
 | Slice | Builds | Needs | Owns |
@@ -60,6 +64,84 @@ class ReadyTest(unittest.TestCase):
     def test_refuses_a_state_that_it_does_not_know(self) -> None:
         with self.assertRaisesRegex(GraphError, "S02.*finished"):
             ready(PLAN, progress(S01="done", S02="finished", S03="todo", S04="todo"))
+
+    def test_a_need_under_way_is_not_done(self) -> None:
+        self.assertEqual(ready(PLAN, progress(S01="doing", S02="todo", S03="todo", S04="todo")), [])
+
+    def test_a_name_that_only_begins_the_same_is_another_folder(self) -> None:
+        plan = PLAN.replace("`Side`", "`Chain/QueueTools`")
+        self.assertEqual(ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo")), ["S03", "S02"])
+
+    def test_the_wider_folder_can_be_in_either_slice(self) -> None:
+        plan = PLAN.replace("`Side`", "`Chain/Queue/Lists`")
+        with self.assertRaisesRegex(GraphError, "S03 and S02 both own Chain/Queue$"):
+            ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo"))
+
+    def test_an_indented_row_counts(self) -> None:
+        plan = PLAN.replace("| S02 | Side", "  | S02 | Side")
+        self.assertEqual(ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo")), ["S03", "S02"])
+
+
+class RefusedTableTest(unittest.TestCase):
+    """A table that can't be read must stop the loop, not look like a graph without arrows."""
+
+    def refuses(self, old: str, new: str, message: str, **states: str) -> None:
+        self.assertIn(old, PLAN)
+        full = {"S01": "todo", "S02": "todo", "S03": "todo", "S04": "todo", **states}
+        with self.assertRaisesRegex(GraphError, message):
+            ready(PLAN.replace(old, new), progress(**full))
+
+    def test_a_need_that_is_not_a_slice_name(self) -> None:
+        for wrong in ("s03", "SO3", "S01–S03", "the queue", "", "S01 S03"):
+            with self.subTest(wrong):
+                self.refuses("| End | S03 |", f"| End | {wrong} |", "S04.*Needs")
+
+    def test_owns_without_backticks(self) -> None:
+        self.refuses("`Side`", "Side", "S02.*Owns")
+        self.refuses("`Side`", "", "S02.*Owns")
+        self.refuses("`Side`", "`Side`, Other", "S02.*Owns")
+
+    def test_a_slice_listed_twice(self) -> None:
+        self.refuses("| S03 | Chain |", "| S02 | Chain |", "S02 is there twice")
+
+    def test_a_row_with_too_few_cells(self) -> None:
+        self.refuses("| S02 | Side | S01 | `Side` |", "| S02 | Side | S01 |", "S02.*4 cells")
+
+    def test_a_state_that_cannot_be_right(self) -> None:
+        self.refuses("Base", "Base", "S04 is done, but S03 is todo", S01="done", S04="done")
+        self.refuses("Base", "Base", "S02 is doing, but S01 is todo", S02="doing")
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, plan: str, states: str) -> "tuple[int, str, str]":
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [Path(folder, "PLAN.md"), Path(folder, "PROGRESS.md")]
+            for path, text in zip(paths, (plan, states)):
+                path.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = main([str(path) for path in paths])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_prints_what_is_ready(self) -> None:
+        states = progress(S01="done", S02="todo", S03="todo", S04="todo")
+        lines = "S03  Chain  (owns Chain/Queue)\nS02  Side  (owns Side)\n"
+        self.assertEqual(self.run_main(PLAN, states), (0, lines, ""))
+
+    def test_says_when_nothing_is_ready(self) -> None:
+        states = progress(S01="doing", S02="todo", S03="todo", S04="todo")
+        self.assertEqual(self.run_main(PLAN, states), (0, "No slice is ready.\n", ""))
+
+    def test_a_wrong_graph_is_an_error(self) -> None:
+        code, out, err = self.run_main(PLAN, progress(S01="done"))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("S02 has no state", err)
+
+    def test_a_missing_file_is_an_error_with_a_hint(self) -> None:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(main(["/nowhere/PLAN.md", "/nowhere/PROGRESS.md"]), 1)
+        self.assertIn("not in git", err.getvalue())
 
 
 if __name__ == "__main__":

@@ -111,8 +111,8 @@ def ready(plan: str, progress: str) -> list[str]:
     return free
 
 
-def main() -> int:
-    plan, progress = (Path(name).read_text(encoding="utf-8") for name in sys.argv[1:3])
+def main(paths: list[str]) -> int:
+    plan, progress = (Path(path).read_text(encoding="utf-8") for path in paths)
     try:
         names = ready(plan, progress)
     except GraphError as error:
@@ -127,4 +127,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

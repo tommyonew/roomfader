@@ -5,20 +5,34 @@ import Testing
     @Test func onlyTheBluetoothModuleImportsCoreBluetooth() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var modules: Set<String> = []
-        var importers: Set<String> = []
-        for module in try FileManager.default.contentsOfDirectory(at: root.appending(path: "Sources"), includingPropertiesForKeys: nil) {
-            for file in try swiftFiles(in: module) {
-                modules.insert(module.lastPathComponent)
-                if try String(contentsOf: file, encoding: .utf8).contains("import CoreBluetooth") {
-                    importers.insert(module.lastPathComponent)
-                }
+        for folder in ["Sources", "Apps"] {
+            for file in swiftFiles(in: root.appending(path: folder)) {
+                let path = file.path().replacing(root.path(), with: "")
+                modules.insert(path.split(separator: "/").prefix(2).joined(separator: "/"))
+                let isAllowed = path.hasPrefix("Sources/SpeakerBluetooth/")
+                #expect(try isAllowed || !importsCoreBluetooth(String(contentsOf: file, encoding: .utf8)), "\(path)")
             }
         }
-        #expect(modules.count == 7)
-        #expect(importers.subtracting(["SpeakerBluetooth"]).isEmpty)
+        #expect(modules.isSuperset(of: ["Sources/SpeakerProtocol", "Sources/SpeakerBluetooth", "Sources/RemoteFeature"]))
     }
 
-    private func swiftFiles(in folder: URL) throws -> [URL] {
+    @Test(arguments: [
+        ("import CoreBluetooth", true),
+        ("import Foundation\n@preconcurrency import CoreBluetooth\n", true),
+        ("import class CoreBluetooth.CBUUID", true),
+        ("    public  import CoreBluetooth", true),
+        ("// We never import it: CoreBluetooth stays in its module.", false),
+        ("import CoreBluetoothMock", false),
+    ])
+    func findsEveryKindOfImport(source: String, isImport: Bool) {
+        #expect(importsCoreBluetooth(source) == isImport)
+    }
+
+    private func importsCoreBluetooth(_ source: String) -> Bool {
+        source.contains("import CoreBluetooth")
+    }
+
+    private func swiftFiles(in folder: URL) -> [URL] {
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)
         return (files?.allObjects ?? []).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
     }
