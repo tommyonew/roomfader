@@ -21,6 +21,9 @@ import Testing
         ("import Foundation\n@preconcurrency import CoreBluetooth\n", true),
         ("import class CoreBluetooth.CBUUID", true),
         ("    public  import CoreBluetooth", true),
+        ("import Foundation; import CoreBluetooth", true),
+        ("@_spi(Private) import CoreBluetooth", true),
+        ("import CoreBluetooth // for the ids", true),
         ("// We never import it: CoreBluetooth stays in its module.", false),
         ("import CoreBluetoothMock", false),
     ])

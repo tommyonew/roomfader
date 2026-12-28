@@ -79,6 +79,12 @@ class ReadyTest(unittest.TestCase):
         with self.assertRaisesRegex(GraphError, "S03 and S02 both own Chain/Queue$"):
             ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo"))
 
+    def test_a_slash_at_the_end_changes_nothing(self) -> None:
+        for one, other in (("Chain/", "Chain/Queue"), ("Chain/Queue/", "Chain/Queue"), ("Chain/Queue", "Chain/Queue/")):
+            plan = PLAN.replace("`Side`", f"`{one}`").replace("`Chain/Queue`", f"`{other}`")
+            with self.subTest(one=one, other=other), self.assertRaisesRegex(GraphError, "both own"):
+                ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo"))
+
     def test_an_indented_row_counts(self) -> None:
         plan = PLAN.replace("| S02 | Side", "  | S02 | Side")
         self.assertEqual(ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo")), ["S03", "S02"])
@@ -109,6 +115,22 @@ class RefusedTableTest(unittest.TestCase):
     def test_a_row_with_too_few_cells(self) -> None:
         self.refuses("| S02 | Side | S01 | `Side` |", "| S02 | Side | S01 |", "S02.*4 cells")
 
+    def test_a_row_with_too_many_cells(self) -> None:
+        self.refuses("| S02 | Side | S01 | `Side` |", "| S02 | Side | S01 | `Side` | more |", "S02.*4 cells")
+
+    def test_rows_that_vanish_behind_a_broken_line(self) -> None:
+        self.refuses("| S02 | Side", "\n| S02 | Side", "S02 is in PROGRESS.md, but not in the graph", S01="done")
+        self.refuses("| S02 | Side", "S02 | Side", "S02 is in PROGRESS.md, but not in the graph", S01="done")
+
+    def test_a_state_listed_twice(self) -> None:
+        twice = progress(S01="done", S02="doing", S03="todo", S04="todo") + "| S02 | todo | | | |\n"
+        with self.assertRaisesRegex(GraphError, "S02 is there twice"):
+            ready(PLAN, twice)
+
+    def test_a_state_row_with_too_few_cells(self) -> None:
+        with self.assertRaisesRegex(GraphError, "S04.*5 cells"):
+            ready(PLAN, progress(S01="done", S02="todo", S03="todo") + "| S04 |\n")
+
     def test_a_state_that_cannot_be_right(self) -> None:
         self.refuses("Base", "Base", "S04 is done, but S03 is todo", S01="done", S04="done")
         self.refuses("Base", "Base", "S02 is doing, but S01 is todo", S02="doing")
@@ -138,6 +160,12 @@ class MainTest(unittest.TestCase):
         code, out, err = self.run_main(PLAN, progress(S01="done"))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("S02 has no state", err)
+
+    def test_says_how_it_is_called(self) -> None:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(main([]), 2)
+        self.assertIn("PLAN.md PROGRESS.md", err.getvalue())
 
     def test_a_missing_file_is_an_error_with_a_hint(self) -> None:
         err = io.StringIO()

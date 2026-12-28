@@ -17,6 +17,9 @@ private func number(_ value: UInt8) throws -> CommandNumber {
         (.setVolume(Volume(percent: 0)), [1, 9, 1, 0]),
         (.setVolume(Volume(percent: 100)), [1, 9, 1, 100]),
         (.setGain(.bass, Gain(decibels: 12)), [1, 9, 2, 0, 24]),
+        (.setGain(.lowMid, Gain(decibels: 1)), [1, 9, 2, 1, 2]),
+        (.setGain(.mid, Gain(decibels: 1)), [1, 9, 2, 2, 2]),
+        (.setGain(.highMid, Gain(decibels: 1)), [1, 9, 2, 3, 2]),
         (.setGain(.bass, Gain(decibels: -12)), [1, 9, 2, 0, 232]),
     ]
 
@@ -65,15 +68,21 @@ private func number(_ value: UInt8) throws -> CommandNumber {
 }
 
 @Suite struct StateFrameTests {
-    private let frame = StateFrame(
-        acknowledged: CommandNumber(7),
-        state: SpeakerState(
-            volume: Volume(percent: 45), equalizer: Equalizer(bass: 1, treble: -1), isPlaying: true, battery: Battery(percent: 88)
-        )
-    )
-    private let bytes: [UInt8] = [1, 7, 1, 45, 88, 2, 0, 0, 0, 254]
+    /// The first one is the example of SPEC 3.4. The others hold each end of each value.
+    static let known: [(StateFrame, [UInt8])] = [
+        (frame(7, 45, Equalizer(bass: 1, treble: -1), true, 88), [1, 7, 1, 45, 88, 2, 0, 0, 0, 254]),
+        (frame(255, 0, Equalizer(bass: 1, lowMid: 2, mid: 3, highMid: 4, treble: 5), false, 0), [1, 255, 0, 0, 0, 2, 4, 6, 8, 10]),
+        (frame(0, 100, Equalizer(bass: -12, treble: 12), false, 100), [1, 0, 0, 100, 100, 232, 0, 0, 0, 24]),
+    ]
 
-    @Test func hasTheBytesOfTheSpec() throws {
+    private static func frame(_ number: UInt8, _ volume: Int, _ gains: Equalizer, _ isPlaying: Bool, _ battery: Int) -> StateFrame {
+        let state = SpeakerState(
+            volume: Volume(percent: volume), equalizer: gains, isPlaying: isPlaying, battery: Battery(percent: battery)
+        )
+        return StateFrame(acknowledged: CommandNumber(number), state: state)
+    }
+
+    @Test(arguments: known) func hasTheBytesOfTheSpec(frame: StateFrame, bytes: [UInt8]) throws {
         #expect(frame.data == Data(bytes))
         #expect(try StateFrame(data: Data(bytes)) == frame)
     }
@@ -95,14 +104,53 @@ private func number(_ value: UInt8) throws -> CommandNumber {
     }
 
     @Test func zeroMeansThatNothingWasAppliedYet() throws {
-        let fresh = StateFrame(acknowledged: nil, state: frame.state)
-        #expect(fresh.data == Data([1, 0, 1, 45, 88, 2, 0, 0, 0, 254]))
-        #expect(try StateFrame(data: fresh.data) == fresh)
+        #expect(try StateFrame(data: Data([1, 0, 0, 0, 0, 0, 0, 0, 0, 0])).acknowledged == nil)
+        #expect(try StateFrame(data: Data([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])).acknowledged == .first)
     }
 
     @Test func everyFrameFitsTheSmallestConnection() throws {
         let longest = try CommandFrame(number: number(255), command: .setEqualizer(.flat))
         #expect((1...20).contains(longest.data.count))
-        #expect((1...20).contains(frame.data.count))
+        for (frame, _) in Self.known {
+            #expect(frame.data.count == 10)
+        }
+    }
+}
+
+/// Changes one byte of a good frame to each of its 256 values. The allowed values are typed in from SPEC 3.
+@Suite struct EveryByteTests {
+    private static let any: Set<UInt8> = Set(0...255)
+    private static let gain: Set<UInt8> = Set(0...24).union(232...255)
+    private static let percent: Set<UInt8> = Set(0...100)
+    private static let number: Set<UInt8> = Set(1...255)
+
+    @Test(arguments: [
+        ([1, 9, 1, 70], [[1], number, [1], percent]),
+        ([1, 9, 2, 4, 250], [[1], number, [2], Set(0...4), gain]),
+        ([1, 9, 3, 12, 1, 0, 255, 232], [[1], number, [3], gain, gain, gain, gain, gain]),
+        ([1, 9, 4, 1], [[1], number, [1, 4], [0, 1]]),
+    ] as [([UInt8], [Set<UInt8>])])
+    func aCommandTakesOnlyTheValuesOfTheSpec(good: [UInt8], allowed: [Set<UInt8>]) {
+        check(good, allowed) { try CommandFrame(data: $0).data }
+    }
+
+    @Test func aStateTakesOnlyTheValuesOfTheSpec() {
+        let gains = Array(repeating: Self.gain, count: 5)
+        check([1, 7, 1, 45, 88, 2, 0, 0, 0, 254], [[1], Self.any, [0, 1], Self.percent, Self.percent] + gains) {
+            try StateFrame(data: $0).data
+        }
+    }
+
+    /// A frame that is taken must also give the same bytes back, so nothing was cut to fit.
+    private func check(_ good: [UInt8], _ allowed: [Set<UInt8>], readAndWrite: (Data) throws -> Data) {
+        #expect(good.count == allowed.count)
+        for (index, values) in allowed.enumerated() {
+            for value in UInt8.min ... UInt8.max {
+                var bytes = good
+                bytes[index] = value
+                let answer = try? readAndWrite(Data(bytes))
+                #expect(answer == (values.contains(value) ? Data(bytes) : nil), "byte \(index) = \(value)")
+            }
+        }
     }
 }

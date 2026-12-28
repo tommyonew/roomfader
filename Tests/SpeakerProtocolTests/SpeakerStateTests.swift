@@ -4,27 +4,30 @@ import Testing
 private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, isPlaying: false, battery: Battery(percent: 80))
 
 @Suite struct SpeakerStateTests {
-    @Test func eachCommandChangesOnlyItsOwnPart() {
+    /// Every command starts from a playing and from a paused speaker, and the whole state is compared.
+    @Test(arguments: [true, false]) func eachCommandChangesOnlyItsOwnPart(isPlaying: Bool) {
         let warm = Equalizer(bass: 4, treble: -2)
-        let playing = SpeakerState(volume: Volume(percent: 20), equalizer: warm, isPlaying: true, battery: Battery(percent: 80))
+        let start = SpeakerState(
+            volume: Volume(percent: 20), equalizer: warm, isPlaying: isPlaying, battery: Battery(percent: 80)
+        )
 
-        var expected = playing
+        var expected = start
         expected.volume = Volume(percent: 55)
-        #expect(playing.applying([.setVolume(Volume(percent: 55))]) == expected)
+        #expect(start.applying([.setVolume(Volume(percent: 55))]) == expected)
 
-        expected = playing
+        expected = start
         expected.equalizer = Equalizer(bass: 4, mid: 6, treble: -2)
-        #expect(playing.applying([.setGain(.mid, Gain(decibels: 6))]) == expected)
+        #expect(start.applying([.setGain(.mid, Gain(decibels: 6))]) == expected)
 
-        expected = playing
+        expected = start
         expected.equalizer = Equalizer(highMid: -3)
-        #expect(playing.applying([.setEqualizer(Equalizer(highMid: -3))]) == expected)
+        #expect(start.applying([.setEqualizer(Equalizer(highMid: -3))]) == expected)
 
-        var paused = playing
-        paused.isPlaying = false
-        #expect(playing.applying([.setPlaying(false)]) == paused)
-        #expect(paused.applying([.setPlaying(true)]) == playing)
-        #expect(paused.applying([.setGain(.bass, Gain(decibels: 4))]) == paused)
+        for wanted in [true, false] {
+            expected = start
+            expected.isPlaying = wanted
+            #expect(start.applying([.setPlaying(wanted)]) == expected)
+        }
     }
 
     @Test func commandsApplyInOrder() {
@@ -48,6 +51,8 @@ private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, 
         #expect(Gain(decibels: .infinity).decibels == 12)
         #expect(Gain(decibels: -1e19).decibels == -12)
         #expect(Gain(decibels: .nan).decibels == 0)
+        #expect(Gain(steps: 200).steps == 24)
+        #expect(Gain(steps: -200).steps == -24)
         #expect(Battery(percent: -1).percent == 0)
     }
 
