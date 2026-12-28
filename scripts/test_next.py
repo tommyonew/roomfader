@@ -69,8 +69,10 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(ready(PLAN, progress(S01="doing", S02="todo", S03="todo", S04="todo")), [])
 
     def test_a_name_that_only_begins_the_same_is_another_folder(self) -> None:
-        plan = PLAN.replace("`Side`", "`Chain/QueueTools`")
-        self.assertEqual(ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo")), ["S03", "S02"])
+        for path in ("Chain/QueueTools", "Chain/Que"):
+            with self.subTest(path):
+                plan = PLAN.replace("`Side`", f"`{path}`")
+                self.assertEqual(ready(plan, progress(S01="done", S02="todo", S03="todo", S04="todo")), ["S03", "S02"])
 
     def test_the_wider_folder_can_be_in_either_slice(self) -> None:
         plan = PLAN.replace("`Side`", "`Chain/Queue/Lists`")
