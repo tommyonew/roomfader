@@ -1,0 +1,22 @@
+# Working notes, kept out of the repository
+/SPEC.md
+/PLAN.md
+/PROGRESS.md
+/CLAUDE.md
+/.claude/
+
+# Build output
+.build/
+build/
+DerivedData/
+*.xcodeproj
+*.xcresult
+xcuserdata/
+.swiftpm/
+__pycache__/
+
+# Signing, different on each Mac
+Local.xcconfig
+
+# macOS
+.DS_Store
