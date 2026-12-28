@@ -1,13 +1,13 @@
 import SpeakerProtocol
 import Testing
 
-private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, isPlaying: false, battery: 80)
+private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, isPlaying: false, battery: Battery(percent: 80))
 
 @Suite struct SpeakerStateTests {
     @Test func eachCommandChangesOnlyItsOwnPart() {
         var state = quiet
         state.apply(.setVolume(Volume(percent: 55)))
-        #expect(state == SpeakerState(volume: Volume(percent: 55), equalizer: .flat, isPlaying: false, battery: 80))
+        #expect(state == SpeakerState(volume: Volume(percent: 55), equalizer: .flat, isPlaying: false, battery: Battery(percent: 80)))
 
         state.apply(.setGain(.bass, Gain(decibels: 6)))
         #expect(state.equalizer == Equalizer(bass: 6))
@@ -35,7 +35,6 @@ private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, 
         #expect(Volume(percent: 140).percent == 100)
         #expect(Volume(percent: -3).percent == 0)
         #expect(Battery(percent: 101).percent == 100)
-        #expect(Volume(percent: 50).amplitude == 0.25)
     }
 
     @Test func aPresetIsRecognisedByItsGains() {

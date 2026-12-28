@@ -2,6 +2,10 @@ import Foundation
 import SpeakerProtocol
 import Testing
 
+private func number(_ value: UInt8) throws -> CommandNumber {
+    try #require(CommandNumber(value))
+}
+
 @Suite struct CommandFrameTests {
     /// The bytes are written out, because the other side may be another program.
     static let known: [(SpeakerCommand, [UInt8])] = [
@@ -13,8 +17,8 @@ import Testing
     ]
 
     @Test(arguments: known) func hasTheBytesOfTheSpec(command: SpeakerCommand, bytes: [UInt8]) throws {
-        #expect(CommandFrame(sequence: 9, command: command).data == Data(bytes))
-        #expect(try CommandFrame(data: Data(bytes)) == CommandFrame(sequence: 9, command: command))
+        #expect(try CommandFrame(number: number(9), command: command).data == Data(bytes))
+        #expect(try CommandFrame(data: Data(bytes)) == CommandFrame(number: number(9), command: command))
     }
 
     @Test(arguments: [
@@ -43,9 +47,9 @@ import Testing
 
 @Suite struct StateFrameTests {
     private let frame = StateFrame(
-        acknowledged: 7,
+        acknowledged: CommandNumber(7),
         state: SpeakerState(
-            volume: Volume(percent: 45), equalizer: Equalizer(bass: 1, treble: -1), isPlaying: true, battery: 88
+            volume: Volume(percent: 45), equalizer: Equalizer(bass: 1, treble: -1), isPlaying: true, battery: Battery(percent: 88)
         )
     )
     private let bytes: [UInt8] = [1, 7, 1, 45, 88, 2, 0, 0, 0, 254]
@@ -67,8 +71,8 @@ import Testing
         #expect(throws: error) { try StateFrame(data: Data(bytes)) }
     }
 
-    @Test func everyFrameFitsTheSmallestConnection() {
-        let longest = CommandFrame(sequence: 255, command: .setEqualizer(.flat))
+    @Test func everyFrameFitsTheSmallestConnection() throws {
+        let longest = try CommandFrame(number: number(255), command: .setEqualizer(.flat))
         #expect((1...20).contains(longest.data.count))
         #expect((1...20).contains(frame.data.count))
     }

@@ -23,12 +23,11 @@ public struct CommandFrame: Equatable, Sendable {
         }
     }
 
-    /// 1 to 255. 0 is kept free, because it means "nothing yet" in a state.
-    public let sequence: UInt8
+    public let number: CommandNumber
     public let command: SpeakerCommand
 
-    public init(sequence: UInt8, command: SpeakerCommand) {
-        self.sequence = sequence
+    public init(number: CommandNumber, command: SpeakerCommand) {
+        self.number = number
         self.command = command
     }
 
@@ -36,10 +35,10 @@ public struct CommandFrame: Equatable, Sendable {
         let bytes = [UInt8](data)
         guard bytes.count >= 3 else { throw .wrongLength(bytes.count) }
         guard bytes[0] == version else { throw .unsupportedVersion(bytes[0]) }
-        guard bytes[1] != 0 else { throw .valueOutOfRange(0) }
+        guard let number = CommandNumber(bytes[1]) else { throw .valueOutOfRange(bytes[1]) }
         guard let code = Code(rawValue: bytes[2]) else { throw .unknownCommand(bytes[2]) }
         guard bytes.count == code.frameLength else { throw .wrongLength(bytes.count) }
-        sequence = bytes[1]
+        self.number = number
         command = switch code {
         case .volume: .setVolume(try Volume(byte: bytes[3]))
         case .gain: .setGain(try Band(byte: bytes[3]), try Gain(byte: bytes[4]))
@@ -55,7 +54,7 @@ public struct CommandFrame: Equatable, Sendable {
         case .setEqualizer(let equalizer): (.equalizer, equalizer.bytes)
         case .setPlaying(let isPlaying): (.playing, [isPlaying ? 1 : 0])
         }
-        return Data([version, sequence, code.rawValue] + value)
+        return Data([version, number.value, code.rawValue] + value)
     }
 }
 
@@ -63,11 +62,11 @@ public struct CommandFrame: Equatable, Sendable {
 public struct StateFrame: Equatable, Sendable {
     private static let length = 5 + Band.allCases.count
 
-    /// The last sequence that the speaker applied for this phone, or 0.
-    public let acknowledged: UInt8
+    /// The last command that the speaker applied for this phone. In the frame, 0 means none.
+    public let acknowledged: CommandNumber?
     public let state: SpeakerState
 
-    public init(acknowledged: UInt8, state: SpeakerState) {
+    public init(acknowledged: CommandNumber?, state: SpeakerState) {
         self.acknowledged = acknowledged
         self.state = state
     }
@@ -76,7 +75,7 @@ public struct StateFrame: Equatable, Sendable {
         let bytes = [UInt8](data)
         guard bytes.count == Self.length else { throw .wrongLength(bytes.count) }
         guard bytes[0] == version else { throw .unsupportedVersion(bytes[0]) }
-        acknowledged = bytes[1]
+        acknowledged = CommandNumber(bytes[1])
         state = SpeakerState(
             volume: try Volume(byte: bytes[3]),
             equalizer: try Equalizer(bytes: bytes[5...]),
@@ -87,7 +86,7 @@ public struct StateFrame: Equatable, Sendable {
 
     public var data: Data {
         let state = [state.isPlaying ? 1 : 0, state.volume.byte, state.battery.byte] + state.equalizer.bytes
-        return Data([version, acknowledged] + state)
+        return Data([version, acknowledged?.value ?? 0] + state)
     }
 }
 

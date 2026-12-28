@@ -1,7 +1,6 @@
 /// How far one band is raised or lowered, in steps of half a decibel.
 public struct Gain: Hashable, Sendable {
     public static let range = -24...24
-    public static let zero = Gain(steps: 0)
 
     public let steps: Int
 
@@ -26,15 +25,9 @@ public struct Volume: Hashable, Sendable {
     public init(percent: Int) {
         self.percent = min(max(percent, Self.range.lowerBound), Self.range.upperBound)
     }
-
-    /// What the signal is multiplied by. Squared, because the ear hears loudness that way.
-    public var amplitude: Double {
-        let share = Double(percent) / 100
-        return share * share
-    }
 }
 
-public struct Battery: Hashable, Sendable, ExpressibleByIntegerLiteral {
+public struct Battery: Hashable, Sendable {
     public static let range = 0...100
 
     public let percent: Int
@@ -42,10 +35,6 @@ public struct Battery: Hashable, Sendable, ExpressibleByIntegerLiteral {
     /// A value outside the range becomes the nearest one inside it.
     public init(percent: Int) {
         self.percent = min(max(percent, Self.range.lowerBound), Self.range.upperBound)
-    }
-
-    public init(integerLiteral value: Int) {
-        self.init(percent: value)
     }
 }
 
@@ -80,7 +69,7 @@ public struct Equalizer: Hashable, Sendable {
     }
 }
 
-public enum Preset: String, CaseIterable, Sendable {
+public enum Preset: CaseIterable, Sendable {
     case flat, warm, vocal, punch, night
 
     public var equalizer: Equalizer {

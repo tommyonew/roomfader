@@ -20,6 +20,8 @@ let package = Package(
         .testTarget(name: "SpeakerHostTests", dependencies: ["SpeakerHost"]),
         .testTarget(name: "SpeakerClientTests", dependencies: ["SpeakerClient", "SpeakerSimulator"]),
         .testTarget(name: "SpeakerAudioTests", dependencies: ["SpeakerAudio"]),
+        .testTarget(name: "SpeakerBluetoothTests", dependencies: ["SpeakerBluetooth"]),
+        .testTarget(name: "RemoteFeatureTests", dependencies: ["RemoteFeature", "SpeakerSimulator"]),
     ],
     swiftLanguageModes: [.v6]
 )
