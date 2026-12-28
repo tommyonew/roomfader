@@ -32,7 +32,7 @@ import Testing
     }
 
     private func importsCoreBluetooth(_ source: String) -> Bool {
-        source.contains(#/^\s*(?:@?\w+\s+)*import\s+(?:\w+\s+)?CoreBluetooth(?!\w)/#.anchorsMatchLineEndings())
+        source.replacing(#///.*/#, with: "").contains(#/(?:^|\W)import\s+(?:\w+\s+)?CoreBluetooth(?!\w)/#)
     }
 
     private func swiftFiles(in folder: URL) -> [URL] {

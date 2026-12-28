@@ -68,8 +68,15 @@ def read_graph(plan: str) -> dict[str, Slice]:
 
 
 def read_states(progress: str, graph: dict[str, Slice]) -> dict[str, str]:
-    table = rows(progress, ["Slice", "State", "Merged", "Review", "Notes"])
-    states = {row[0]: row[1] for row in table}
+    states: dict[str, str] = {}
+    for row in rows(progress, ["Slice", "State", "Merged", "Review", "Notes"]):
+        if len(row) != 5:
+            raise GraphError(f"the row of {row[0]} must have 5 cells")
+        if row[0] in states:
+            raise GraphError(f"{row[0]} is there twice in PROGRESS.md")
+        if row[0] not in graph:
+            raise GraphError(f"{row[0]} is in PROGRESS.md, but not in the graph. Is a line of its table broken?")
+        states[row[0]] = row[1]
     for name in graph:
         if name not in states:
             raise GraphError(f"{name} has no state in PROGRESS.md")
@@ -129,6 +136,9 @@ def ready(plan: str, progress: str) -> list[str]:
 
 
 def main(paths: list[str]) -> int:
+    if len(paths) != 2:
+        print("usage: next.py PLAN.md PROGRESS.md", file=sys.stderr)
+        return 2
     try:
         plan, progress = (Path(path).read_text(encoding="utf-8") for path in paths)
         names = ready(plan, progress)
