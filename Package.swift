@@ -1,0 +1,25 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "RoomfaderKit",
+    platforms: [.iOS(.v18), .macOS(.v15)],
+    products: [
+        .library(name: "PhoneKit", targets: ["RemoteFeature", "SpeakerBluetooth", "SpeakerSimulator"]),
+        .library(name: "SpeakerKit", targets: ["SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]),
+    ],
+    targets: [
+        .target(name: "SpeakerProtocol"),
+        .target(name: "SpeakerHost", dependencies: ["SpeakerProtocol"]),
+        .target(name: "SpeakerClient", dependencies: ["SpeakerProtocol"]),
+        .target(name: "SpeakerSimulator", dependencies: ["SpeakerClient", "SpeakerHost"]),
+        .target(name: "SpeakerAudio", dependencies: ["SpeakerProtocol"]),
+        .target(name: "SpeakerBluetooth", dependencies: ["SpeakerClient", "SpeakerHost"]),
+        .target(name: "RemoteFeature", dependencies: ["SpeakerClient"]),
+        .testTarget(name: "SpeakerProtocolTests", dependencies: ["SpeakerProtocol"]),
+        .testTarget(name: "SpeakerHostTests", dependencies: ["SpeakerHost"]),
+        .testTarget(name: "SpeakerClientTests", dependencies: ["SpeakerClient", "SpeakerSimulator"]),
+        .testTarget(name: "SpeakerAudioTests", dependencies: ["SpeakerAudio"]),
+    ],
+    swiftLanguageModes: [.v6]
+)
