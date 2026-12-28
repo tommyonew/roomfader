@@ -18,7 +18,16 @@ public struct SpeakerState: Hashable, Sendable {
         self.battery = battery
     }
 
-    public mutating func apply(_ command: SpeakerCommand) {}
+    public mutating func apply(_ command: SpeakerCommand) {
+        switch command {
+        case .setVolume(let volume): self.volume = volume
+        case .setGain(let band, let gain): equalizer[band] = gain
+        case .setEqualizer(let equalizer): self.equalizer = equalizer
+        case .setPlaying(let isPlaying): self.isPlaying = isPlaying
+        }
+    }
 
-    public func applying(_ commands: some Sequence<SpeakerCommand>) -> SpeakerState { self }
+    public func applying(_ commands: some Sequence<SpeakerCommand>) -> SpeakerState {
+        commands.reduce(into: self) { $0.apply($1) }
+    }
 }

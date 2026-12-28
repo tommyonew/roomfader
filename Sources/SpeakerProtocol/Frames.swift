@@ -7,8 +7,23 @@ public enum FrameError: Error, Equatable {
     case valueOutOfRange(UInt8)
 }
 
-/// Phone to speaker.
+private let version: UInt8 = 1
+
+/// Phone to speaker: version, sequence, code, value.
 public struct CommandFrame: Equatable, Sendable {
+    private enum Code: UInt8 {
+        case volume = 1, gain, equalizer, playing
+
+        var frameLength: Int {
+            switch self {
+            case .volume, .playing: 4
+            case .gain: 5
+            case .equalizer: 3 + Band.allCases.count
+            }
+        }
+    }
+
+    /// 1 to 255. 0 is kept free, because it means "nothing yet" in a state.
     public let sequence: UInt8
     public let command: SpeakerCommand
 
@@ -18,14 +33,36 @@ public struct CommandFrame: Equatable, Sendable {
     }
 
     public init(data: Data) throws(FrameError) {
-        self.init(sequence: 0, command: .setPlaying(false))
+        let bytes = [UInt8](data)
+        guard bytes.count >= 3 else { throw .wrongLength(bytes.count) }
+        guard bytes[0] == version else { throw .unsupportedVersion(bytes[0]) }
+        guard bytes[1] != 0 else { throw .valueOutOfRange(0) }
+        guard let code = Code(rawValue: bytes[2]) else { throw .unknownCommand(bytes[2]) }
+        guard bytes.count == code.frameLength else { throw .wrongLength(bytes.count) }
+        sequence = bytes[1]
+        command = switch code {
+        case .volume: .setVolume(try Volume(byte: bytes[3]))
+        case .gain: .setGain(try Band(byte: bytes[3]), try Gain(byte: bytes[4]))
+        case .equalizer: .setEqualizer(try Equalizer(bytes: bytes[3...]))
+        case .playing: .setPlaying(try Bool(byte: bytes[3]))
+        }
     }
 
-    public var data: Data { Data() }
+    public var data: Data {
+        let (code, value): (Code, [UInt8]) = switch command {
+        case .setVolume(let volume): (.volume, [volume.byte])
+        case .setGain(let band, let gain): (.gain, [band.rawValue, gain.byte])
+        case .setEqualizer(let equalizer): (.equalizer, equalizer.bytes)
+        case .setPlaying(let isPlaying): (.playing, [isPlaying ? 1 : 0])
+        }
+        return Data([version, sequence, code.rawValue] + value)
+    }
 }
 
-/// Speaker to phone.
+/// Speaker to phone: version, acknowledged, playing, volume, battery, five gains.
 public struct StateFrame: Equatable, Sendable {
+    private static let length = 5 + Band.allCases.count
+
     /// The last sequence that the speaker applied for this phone, or 0.
     public let acknowledged: UInt8
     public let state: SpeakerState
@@ -36,11 +73,76 @@ public struct StateFrame: Equatable, Sendable {
     }
 
     public init(data: Data) throws(FrameError) {
-        self.init(
-            acknowledged: 0,
-            state: SpeakerState(volume: Volume(percent: 0), equalizer: .flat, isPlaying: false, battery: 0)
+        let bytes = [UInt8](data)
+        guard bytes.count == Self.length else { throw .wrongLength(bytes.count) }
+        guard bytes[0] == version else { throw .unsupportedVersion(bytes[0]) }
+        acknowledged = bytes[1]
+        state = SpeakerState(
+            volume: try Volume(byte: bytes[3]),
+            equalizer: try Equalizer(bytes: bytes[5...]),
+            isPlaying: try Bool(byte: bytes[2]),
+            battery: try Battery(byte: bytes[4])
         )
     }
 
-    public var data: Data { Data() }
+    public var data: Data {
+        let state = [state.isPlaying ? 1 : 0, state.volume.byte, state.battery.byte] + state.equalizer.bytes
+        return Data([version, acknowledged] + state)
+    }
+}
+
+// The initialisers below refuse a byte that is out of range. The public ones of the
+// same types move it into the range, which is right for a finger but not for a radio.
+
+private extension Bool {
+    init(byte: UInt8) throws(FrameError) {
+        guard byte <= 1 else { throw .valueOutOfRange(byte) }
+        self = byte == 1
+    }
+}
+
+private extension Volume {
+    init(byte: UInt8) throws(FrameError) {
+        guard Self.range.contains(Int(byte)) else { throw .valueOutOfRange(byte) }
+        self.init(percent: Int(byte))
+    }
+
+    var byte: UInt8 { UInt8(percent) }
+}
+
+private extension Battery {
+    init(byte: UInt8) throws(FrameError) {
+        guard Self.range.contains(Int(byte)) else { throw .valueOutOfRange(byte) }
+        self.init(percent: Int(byte))
+    }
+
+    var byte: UInt8 { UInt8(percent) }
+}
+
+private extension Band {
+    init(byte: UInt8) throws(FrameError) {
+        guard let band = Band(rawValue: byte) else { throw .valueOutOfRange(byte) }
+        self = band
+    }
+}
+
+private extension Gain {
+    init(byte: UInt8) throws(FrameError) {
+        let steps = Int(Int8(bitPattern: byte))
+        guard Self.range.contains(steps) else { throw .valueOutOfRange(byte) }
+        self.init(steps: steps)
+    }
+
+    var byte: UInt8 { UInt8(bitPattern: Int8(steps)) }
+}
+
+private extension Equalizer {
+    init(bytes: ArraySlice<UInt8>) throws(FrameError) {
+        self = .flat
+        for (band, byte) in zip(Band.allCases, bytes) {
+            self[band] = try Gain(byte: byte)
+        }
+    }
+
+    var bytes: [UInt8] { Band.allCases.map { self[$0].byte } }
 }

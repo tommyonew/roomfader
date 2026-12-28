@@ -7,7 +7,7 @@ public struct Gain: Hashable, Sendable {
 
     /// A value outside the range becomes the nearest one inside it.
     public init(steps: Int) {
-        self.steps = steps
+        self.steps = min(max(steps, Self.range.lowerBound), Self.range.upperBound)
     }
 
     public init(decibels: Double) {
@@ -24,12 +24,13 @@ public struct Volume: Hashable, Sendable {
 
     /// A value outside the range becomes the nearest one inside it.
     public init(percent: Int) {
-        self.percent = percent
+        self.percent = min(max(percent, Self.range.lowerBound), Self.range.upperBound)
     }
 
     /// What the signal is multiplied by. Squared, because the ear hears loudness that way.
     public var amplitude: Double {
-        return 0
+        let share = Double(percent) / 100
+        return share * share
     }
 }
 
@@ -40,7 +41,7 @@ public struct Battery: Hashable, Sendable, ExpressibleByIntegerLiteral {
 
     /// A value outside the range becomes the nearest one inside it.
     public init(percent: Int) {
-        self.percent = percent
+        self.percent = min(max(percent, Self.range.lowerBound), Self.range.upperBound)
     }
 
     public init(integerLiteral value: Int) {
@@ -94,6 +95,7 @@ public enum Preset: String, CaseIterable, Sendable {
 
     /// The preset with exactly these gains, or nil for a setting of the person's own.
     public init?(_ equalizer: Equalizer) {
-        return nil
+        guard let match = Self.allCases.first(where: { $0.equalizer == equalizer }) else { return nil }
+        self = match
     }
 }
