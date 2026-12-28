@@ -9,8 +9,11 @@ public struct Gain: Hashable, Sendable {
         self.steps = min(max(steps, Self.range.lowerBound), Self.range.upperBound)
     }
 
+    /// Infinity becomes the end of the range, and a value that is no number becomes 0.
     public init(decibels: Double) {
-        self.init(steps: Int((decibels * 2).rounded()))
+        let limit = Double(Self.range.upperBound)
+        let steps = decibels.isNaN ? 0 : min(max(decibels * 2, -limit), limit)
+        self.init(steps: Int(steps.rounded()))
     }
 
     public var decibels: Double { Double(steps) / 2 }

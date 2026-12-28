@@ -28,8 +28,8 @@ def rows(text: str, header: list[str]) -> list[list[str]]:
     """The rows of the first table that starts with exactly these columns."""
     found: list[list[str]] = []
     inside = False
-    for line in text.splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    for line in map(str.strip, text.splitlines()):
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
         if not line.startswith("|"):
             if inside:
                 break
@@ -40,11 +40,24 @@ def rows(text: str, header: list[str]) -> list[list[str]]:
     return found[1:]
 
 
+def read_slice(row: list[str]) -> Slice:
+    """Refuses what it can't read. A need that is overlooked would start a slice too early."""
+    if len(row) != 4:
+        raise GraphError(f"the row of {row[0]} must have 4 cells")
+    name, builds, needs, owns = row
+    if needs != "-" and not re.fullmatch(r"S\d+(, S\d+)*", needs):
+        raise GraphError(f"{name}: Needs must be a list like S01, S02 or -, not {needs!r}")
+    if not re.fullmatch(r"`[^`]+`(, `[^`]+`)*", owns):
+        raise GraphError(f"{name}: Owns must be a list of paths in backticks, not {owns!r}")
+    return Slice(builds, re.findall(r"S\d+", needs), re.findall(r"`([^`]+)`", owns))
+
+
 def read_graph(plan: str) -> dict[str, Slice]:
-    graph = {
-        name: Slice(builds, re.findall(r"S\d+", needs), re.findall(r"`([^`]+)`", owns))
-        for name, builds, needs, owns in rows(plan, ["Slice", "Builds", "Needs", "Owns"])
-    }
+    graph: dict[str, Slice] = {}
+    for row in rows(plan, ["Slice", "Builds", "Needs", "Owns"]):
+        if row[0] in graph:
+            raise GraphError(f"{row[0]} is there twice")
+        graph[row[0]] = read_slice(row)
     if not graph:
         raise GraphError("PLAN.md has no table with the columns Slice, Builds, Needs and Owns")
     for name, node in graph.items():
@@ -62,6 +75,10 @@ def read_states(progress: str, graph: dict[str, Slice]) -> dict[str, str]:
             raise GraphError(f"{name} has no state in PROGRESS.md")
         if states[name] not in STATES:
             raise GraphError(f"{name} has the state {states[name]}, which is not one of {sorted(STATES)}")
+    for name, node in graph.items():
+        for need in node.needs:
+            if states[name] in {"doing", "done"} and states[need] != "done":
+                raise GraphError(f"{name} is {states[name]}, but {need} is {states[need]}")
     return states
 
 
@@ -112,9 +129,12 @@ def ready(plan: str, progress: str) -> list[str]:
 
 
 def main(paths: list[str]) -> int:
-    plan, progress = (Path(path).read_text(encoding="utf-8") for path in paths)
     try:
+        plan, progress = (Path(path).read_text(encoding="utf-8") for path in paths)
         names = ready(plan, progress)
+    except FileNotFoundError as error:
+        print(f"{error.filename} is missing. It is not in git, so run this in the main folder.", file=sys.stderr)
+        return 1
     except GraphError as error:
         print(f"The graph is wrong: {error}", file=sys.stderr)
         return 1
