@@ -1,3 +1,4 @@
+import SpeakerClient
 import Synchronization
 import Testing
 
@@ -55,6 +56,11 @@ final class TestClock: Clock {
         state.withLock { $0.now = end }
     }
 
+    /// Moves the time before any task gets a turn, as on a phone that is busy.
+    func jump(by duration: Duration) {
+        state.withLock { $0.now = $0.now.advanced(by: duration) }
+    }
+
     /// A woken task needs one turn, and the timers that it starts need a second one to fall asleep.
     @MainActor func letTasksRun() async {
         for _ in 0..<4 { await Task.yield() }
@@ -98,6 +104,15 @@ final class TestClock: Clock {
         #expect(clock.sleeperCount == 1)
         await clock.advance(by: .seconds(1))
         #expect(woken == [1, 2, 3])
+    }
+
+    @Test func aTimerCountsFromTheCallNotFromTheStartOfItsTask() async {
+        let clock = TestClock()
+        var isOver = false
+        _ = clock.after(.seconds(2)) { isOver = true }
+        clock.jump(by: .seconds(2))
+        await clock.advance(by: .zero)
+        #expect(isOver)
     }
 
     @Test func aCancelledSleeperIsGoneAtOnce() async {

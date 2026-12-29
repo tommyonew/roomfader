@@ -36,7 +36,7 @@ import Testing
     @Test(arguments: [LinkEvent.ended, .writeRefused])
     func aLinkThatEndsWhileItWritesDoesNotLookConnected(event: LinkEvent) {
         let link = connect()
-        link.whenWritten = event
+        link.whenWritten = [event]
         session.send(.setVolume(Volume(percent: 70)))
         #expect(session.state == reconnecting)
         #expect(link.isClosed)
@@ -44,11 +44,19 @@ import Testing
 
     @Test func aWriteThatIsConfirmedAtOnceLetsTheNextOneGo() {
         let link = connect()
-        link.whenWritten = .writeConfirmed
+        link.whenWritten = [.writeConfirmed]
         session.send(.setVolume(Volume(percent: 70)))
         session.send(.setPlaying(true))
         #expect(link.written == [Data([1, 1, 1, 70]), Data([1, 2, 4, 1])])
         #expect(session.state == .connected(to: kitchen, showing: speakerState(volume: 70, isPlaying: true)))
+    }
+
+    @Test func aWriteThatIsAnsweredAtOnceEndsNothing() async {
+        let link = connect()
+        link.whenWritten = [.state(Data([1, 1, 0, 70, 100, 0, 0, 0, 0, 0])), .writeConfirmed]
+        session.send(.setVolume(Volume(percent: 70)))
+        await clock.advance(by: .seconds(60))
+        #expect(session.state == .connected(to: kitchen, showing: speakerState(volume: 70)))
     }
 
     @Test func aLinkThatReportsItsEndWhileItIsClosedCountsOnce() async {

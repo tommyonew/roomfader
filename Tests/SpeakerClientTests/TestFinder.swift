@@ -32,7 +32,7 @@ import SpeakerProtocol
     private(set) var written: [Data] = []
     /// What the link reports before the call has returned. A radio can do that when it is already gone.
     var whenOpened: LinkEvent?
-    var whenWritten: LinkEvent?
+    var whenWritten: [LinkEvent] = []
     var whenClosed: LinkEvent?
     private var onEvent: (@MainActor (LinkEvent) -> Void)?
 
@@ -48,7 +48,7 @@ import SpeakerProtocol
 
     func write(_ command: Data) {
         written.append(command)
-        if let whenWritten { report(whenWritten) }
+        whenWritten.forEach(report)
     }
 
     /// Reports only once, also when it is closed again.

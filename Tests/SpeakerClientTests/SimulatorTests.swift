@@ -103,6 +103,36 @@ private func state(_ bytes: UInt8...) -> LinkEvent { .state(Data(bytes)) }
         #expect(events.list == [state(1, 0, 0, 30, 100, 0, 0, 0, 0, 0), .ended])
     }
 
+    @Test func anAttemptHangsWhenTheSpeakerGoesAway() async {
+        let (_, events) = openLink()
+        speaker.isInReach = false
+        speaker.dropLink()
+        await clock.advance(by: .seconds(60))
+        #expect(events.list.isEmpty)
+        speaker.isInReach = true
+        await clock.advance(by: .seconds(1))
+        #expect(events.list == [state(1, 0, 0, 30, 100, 0, 0, 0, 0, 0)])
+    }
+
+    @Test func aChangeWhileTheLinkOpensIsInTheFirstState() async {
+        let (_, events) = openLink()
+        speaker.change { $0.apply(.setVolume(Volume(percent: 55))) }
+        await clock.advance(by: .seconds(1))
+        #expect(events.list == [state(1, 0, 0, 55, 100, 0, 0, 0, 0, 0)])
+    }
+
+    @Test func aSpeakerThatStaysInReachKeepsItsLink() async {
+        let (link, events) = openLink()
+        await clock.advance(by: .seconds(1))
+        link.write(Data([1, 9, 1, 70]))
+        await clock.advance(by: .seconds(1))
+        events.list = []
+        speaker.isInReach = true
+        speaker.change { $0.apply(.setVolume(Volume(percent: 55))) }
+        await clock.advance(by: .seconds(1))
+        #expect(events.list == [state(1, 9, 0, 55, 100, 0, 0, 0, 0, 0)])
+    }
+
     @Test func aClosedLinkSaysNothingMore() async {
         let (link, events) = openLink()
         await clock.advance(by: .seconds(1))
