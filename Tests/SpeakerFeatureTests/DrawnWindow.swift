@@ -93,7 +93,7 @@ import Testing
     private func slider(_ name: String) throws -> MouseSlider {
         var views = [view]
         while let next = views.popLast() {
-            if let slider = next as? MouseSlider, slider.accessibilityLabel() == name { return slider }
+            if let slider = next as? MouseSlider, slider.cell?.accessibilityLabel() == name { return slider }
             views += next.subviews
         }
         throw NoSlider(name: name)

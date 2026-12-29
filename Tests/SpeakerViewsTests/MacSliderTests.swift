@@ -102,24 +102,24 @@ import Testing
 
     @Test func voiceOverMovesInStepsAndStopsAtTheEnd() {
         show(93)
-        #expect(slider.accessibilityPerformIncrement())
-        #expect(slider.accessibilityPerformIncrement())
-        #expect(!slider.accessibilityPerformIncrement())
-        #expect(slider.accessibilityPerformDecrement())
+        #expect(slider.cell?.accessibilityPerformIncrement() == true)
+        #expect(slider.cell?.accessibilityPerformIncrement() == true)
+        #expect(slider.cell?.accessibilityPerformIncrement() == false)
+        #expect(slider.cell?.accessibilityPerformDecrement() == true)
         #expect(sent.values == [98, 100, 95])
     }
 
     @Test func aLockedSliderDoesNotMove() {
         show(30)
         slider.isEnabled = false
-        #expect(!slider.accessibilityPerformIncrement())
+        #expect(slider.cell?.accessibilityPerformIncrement() == false)
         #expect(sent.values == [])
         #expect(slider.doubleValue == 30)
     }
 
     @Test func voiceOverHearsTheNameAndTheValue() {
         show(30)
-        #expect(slider.accessibilityLabel() == "Volume")
-        #expect(slider.accessibilityValueDescription() == "30.0 percent")
+        #expect(slider.cell?.accessibilityLabel() == "Volume")
+        #expect(slider.cell?.accessibilityValueDescription() == "30.0 percent")
     }
 }
