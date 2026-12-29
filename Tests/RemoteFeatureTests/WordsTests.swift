@@ -18,7 +18,9 @@ import Testing
         (0, "0 dB", "0 decibels"),
         (3, "+3 dB", "plus 3 decibels"),
         (3.5, "+3.5 dB", "plus 3.5 decibels"),
+        (1, "+1 dB", "plus 1 decibel"),
         (0.5, "+0.5 dB", "plus 0.5 decibels"),
+        (-1, "−1 dB", "minus 1 decibel"),
         (-0.5, "−0.5 dB", "minus 0.5 decibels"),
         (-12, "−12 dB", "minus 12 decibels"),
     ])
