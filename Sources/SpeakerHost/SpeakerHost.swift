@@ -1,6 +1,8 @@
 import Foundation
 import SpeakerProtocol
 
+private let soundPerPercent = Duration.seconds(120)
+
 /// What a speaker does with the commands of its phones and with its own controls.
 public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
     public private(set) var state = SpeakerState(
@@ -8,6 +10,7 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
     )
 
     private var acknowledged: [Phone: CommandNumber] = [:]
+    private var soundSinceLastPercent = Duration.zero
 
     public init() {}
 
@@ -33,7 +36,14 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
     }
 
     /// The caller measures the sound, because the speaker has no clock.
-    public mutating func drainBattery(afterPlayingFor duration: Duration) {}
+    public mutating func drainBattery(afterPlayingFor duration: Duration) {
+        guard state.isPlaying else { return }
+        soundSinceLastPercent += duration
+        while soundSinceLastPercent >= soundPerPercent {
+            soundSinceLastPercent -= soundPerPercent
+            state.battery = Battery(percent: state.battery.percent - 1)
+        }
+    }
 
     public func stateFrame(for phone: Phone) -> StateFrame {
         StateFrame(acknowledged: acknowledged[phone], state: state)
