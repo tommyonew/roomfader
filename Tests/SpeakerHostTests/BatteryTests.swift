@@ -1,3 +1,4 @@
+import Foundation
 import SpeakerHost
 import SpeakerProtocol
 import Testing
@@ -50,6 +51,55 @@ private func playingHost() -> SpeakerHost<Int> {
         host.drainBattery(afterPlayingFor: .seconds(1200))
         host.apply(.setPlaying(true))
         host.drainBattery(afterPlayingFor: .seconds(59))
+        #expect(host.state.battery.percent == 100)
+        host.drainBattery(afterPlayingFor: .seconds(1))
+        #expect(host.state.battery.percent == 99)
+    }
+
+    /// 100 percent of two minutes each are 12,000 seconds.
+    @Test func pausesAtZeroAndDoesNotStartAgain() throws {
+        var host = playingHost()
+        host.drainBattery(afterPlayingFor: .seconds(11_999))
+        #expect(host.state.battery.percent == 1)
+        #expect(host.state.isPlaying)
+        host.drainBattery(afterPlayingFor: .seconds(1))
+        #expect(host.state.battery.percent == 0)
+        #expect(!host.state.isPlaying)
+
+        try host.receive(Data([1, 9, 4, 1]), from: 1)
+        #expect(host.stateFrame(for: 1).data == Data([1, 9, 0, 30, 0, 0, 0, 0, 0, 0]))
+        host.apply(.setPlaying(true))
+        #expect(!host.state.isPlaying)
+
+        try host.receive(Data([1, 10, 1, 70]), from: 1)
+        #expect(host.stateFrame(for: 1).data == Data([1, 10, 0, 70, 0, 0, 0, 0, 0, 0]))
+    }
+
+    @Test func anEmptyBatteryIsChargedAndWaitsForACommandToPlay() throws {
+        var host = playingHost()
+        host.drainBattery(afterPlayingFor: .seconds(50_000))
+        #expect(host.state.battery.percent == 0)
+
+        host.chargeBattery()
+        #expect(host.state.battery.percent == 100)
+        #expect(!host.state.isPlaying)
+
+        try host.receive(Data([1, 9, 4, 1]), from: 1)
+        #expect(host.state.isPlaying)
+        host.drainBattery(afterPlayingFor: .seconds(119))
+        #expect(host.state.battery.percent == 100)
+        host.drainBattery(afterPlayingFor: .seconds(1))
+        #expect(host.state.battery.percent == 99)
+    }
+
+    @Test func chargingWhilePlayingGivesTheFirstPercentItsFullTwoMinutes() {
+        var host = playingHost()
+        host.drainBattery(afterPlayingFor: .seconds(230))
+        host.chargeBattery()
+        #expect(host.state.battery.percent == 100)
+        #expect(host.state.isPlaying)
+
+        host.drainBattery(afterPlayingFor: .seconds(119))
         #expect(host.state.battery.percent == 100)
         host.drainBattery(afterPlayingFor: .seconds(1))
         #expect(host.state.battery.percent == 99)

@@ -45,6 +45,8 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
         }
     }
 
+    public mutating func chargeBattery() {}
+
     public func stateFrame(for phone: Phone) -> StateFrame {
         StateFrame(acknowledged: acknowledged[phone], state: state)
     }
