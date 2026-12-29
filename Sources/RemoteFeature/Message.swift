@@ -18,7 +18,8 @@ enum Action: String {
     case openSettings = "Open Settings"
     case back = "Back"
 
-    var isMain: Bool { true }
+    /// The way forward. A button that only leads back stays quiet.
+    var isMain: Bool { [.findSpeakers, .tryAgain, .openSettings].contains(self) }
 }
 
 extension Message {

@@ -21,7 +21,7 @@ extension Gain {
 
     /// The minus is the real sign, which is as wide as the plus.
     var text: String { (steps > 0 ? "+" : steps < 0 ? "−" : "") + "\(amount) dB" }
-    var spoken: String { (steps > 0 ? "plus " : steps < 0 ? "minus " : "") + "\(amount) decibels" }
+    var spoken: String { (steps > 0 ? "plus " : steps < 0 ? "minus " : "") + "\(amount) decibel" + (abs(steps) == 2 ? "" : "s") }
 }
 
 extension Band {

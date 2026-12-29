@@ -18,7 +18,9 @@ struct Remote: Equatable {
     var preset: Preset? { Preset(speaker.equalizer) }
 
     var playButton: PlayButton {
-        PlayButton(label: "", value: "", symbol: "", command: .setPlaying(speaker.isPlaying))
+        speaker.isPlaying
+            ? PlayButton(label: "Pause", value: "Playing", symbol: "pause.fill", command: .setPlaying(false))
+            : PlayButton(label: "Play", value: "Paused", symbol: "play.fill", command: .setPlaying(true))
     }
 }
 

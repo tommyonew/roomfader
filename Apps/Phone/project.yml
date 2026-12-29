@@ -10,6 +10,8 @@ settings:
   TARGETED_DEVICE_FAMILY: "1"
   CODE_SIGN_STYLE: Automatic
   GENERATE_INFOPLIST_FILE: YES
+  # The app has no App Intents, and Xcode would warn about that in each build.
+  LM_SKIP_METADATA_EXTRACTION: YES
 packages:
   RoomfaderKit:
     path: ../..

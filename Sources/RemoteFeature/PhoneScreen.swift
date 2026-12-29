@@ -1,15 +1,43 @@
 import SpeakerClient
 import SwiftUI
 
-/// The whole app: one screen for each state of the session.
+/// The whole app: one screen for each state of the session. It keeps no value of its own.
 public struct PhoneScreen: View {
     private let session: SpeakerSession
+    @Environment(\.openURL) private var openURL
 
     public init(session: SpeakerSession) {
         self.session = session
     }
 
     public var body: some View {
-        Color.clear
+        Group {
+            switch Screen(session.state) {
+            case .message(let message):
+                MessageView(message: message, perform: perform)
+            case .list(let speakers, let problem):
+                SpeakerListView(
+                    speakers: speakers, problem: problem, connect: session.connect, stop: session.stopSearch
+                )
+            case .remote(let remote):
+                RemoteView(remote: remote, send: session.send, disconnect: session.disconnect)
+            }
+        }
+        .tint(Paint.accent)
+    }
+
+    private func perform(_ action: Action) {
+        switch action {
+        case .findSpeakers, .chooseAnother: session.startSearch()
+        case .tryAgain: session.tryAgain()
+        case .cancel, .back: session.disconnect()
+        case .openSettings: openSettings()
+        }
+    }
+
+    private func openSettings() {
+        #if os(iOS)
+        URL(string: UIApplication.openSettingsURLString).map { openURL($0) }
+        #endif
     }
 }
