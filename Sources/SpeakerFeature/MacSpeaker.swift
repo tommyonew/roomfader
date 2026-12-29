@@ -17,7 +17,11 @@ import SpeakerProtocol
     public var state: SpeakerState { bluetooth.state }
     public var phoneCount: Int { bluetooth.phoneCount }
     public var problems: [SpeakerProblem] {
-        []
+        var problems: [SpeakerProblem] = []
+        if let soundFailure { problems.append(.sound(soundFailure)) }
+        if let reason = bluetooth.problem { problems.append(.bluetooth(reason)) }
+        if case .failed(let code) = bluetooth.advertising { problems.append(.advertising(code: code)) }
+        return problems
     }
 
     private let name: String
@@ -28,6 +32,7 @@ import SpeakerProtocol
     private let time: () -> Duration
     /// The sound only shows what ended it later. What its start throws is kept here.
     private var startFailure: SoundError?
+    private var soundFailure: SoundError? { startFailure ?? sound.failure }
     @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var lastReport = Duration.zero
 
@@ -67,6 +72,11 @@ import SpeakerProtocol
 
     /// Repairs only what is broken, because a new start of Bluetooth sends the phones away.
     public func tryAgain() {
+        if soundFailure != nil { startSound() }
+        if case .failed = bluetooth.advertising {
+            bluetooth.stop()
+            bluetooth.begin(name: name)
+        }
     }
 
     private func startSound() {
@@ -74,19 +84,22 @@ import SpeakerProtocol
             try sound.start()
             startFailure = nil
         } catch {
-            startFailure = error
+            // A failure that the sound shows itself also ends there, when the music comes back.
+            startFailure = sound.failure == nil ? error : nil
         }
     }
 
     /// The sound gets every new state, whoever made it: a phone, a control of the Mac or the battery.
     /// Observation tells of a change just before it happens, so the new state is read one turn later.
     private func followState() {
-        let state = withObservationTracking {
-            bluetooth.state
+        let (state, isBroken) = withObservationTracking {
+            (bluetooth.state, soundFailure != nil)
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.followState() }
         }
         sound.apply(state)
+        // No phone may show music that nobody hears. After the repair it stays paused, so it isn't loud by surprise.
+        if isBroken, state.isPlaying { apply(.setPlaying(false)) }
     }
 
     private func change(_ change: (inout SpeakerHost<UUID>) -> Void) {
