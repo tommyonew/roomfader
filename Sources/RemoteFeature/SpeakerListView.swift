@@ -1,4 +1,5 @@
 import SpeakerClient
+import SpeakerViews
 import SwiftUI
 
 struct SpeakerListView: View {

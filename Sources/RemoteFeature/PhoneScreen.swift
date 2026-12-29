@@ -1,4 +1,5 @@
 import SpeakerClient
+import SpeakerViews
 import SwiftUI
 
 /// The whole app: one screen for each state of the session. It keeps no value of its own.

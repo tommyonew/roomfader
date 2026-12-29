@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import RemoteFeature
+@testable import SpeakerViews
 
 /// Red, green and blue from 0 to 255, as they are written in the code.
 private func parts(_ paint: Paint, isEnabled: Bool, _ scheme: ColorScheme) -> [Int] {

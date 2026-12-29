@@ -1,6 +1,6 @@
 import SpeakerProtocol
 import Testing
-@testable import RemoteFeature
+@testable import SpeakerViews
 
 @Suite struct WordsTests {
     @Test(arguments: [(0, "0%", "0 percent"), (60, "60%", "60 percent"), (100, "100%", "100 percent")])

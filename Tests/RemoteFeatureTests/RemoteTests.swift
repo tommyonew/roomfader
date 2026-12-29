@@ -2,6 +2,7 @@ import SpeakerClient
 import SpeakerProtocol
 import Testing
 @testable import RemoteFeature
+@testable import SpeakerViews
 
 private func speaker(_ equalizer: Equalizer = .flat, isPlaying: Bool = false) -> SpeakerState {
     SpeakerState(

@@ -1,6 +1,6 @@
 import SpeakerProtocol
 
-extension Volume {
+package extension Volume {
     /// A slider stands between two values most of the time.
     init(position: Double) { self.init(percent: Int(position.rounded())) }
 
@@ -8,7 +8,7 @@ extension Volume {
     var spoken: String { "\(percent) percent" }
 }
 
-extension Battery {
+package extension Battery {
     var text: String { "\(percent)%" }
     var spoken: String { "\(percent) percent" }
 
@@ -16,7 +16,7 @@ extension Battery {
     var symbol: String { "battery.\((percent + 12) / 25 * 25)percent" }
 }
 
-extension Gain {
+package extension Gain {
     private var amount: String { "\(abs(steps) / 2)" + (steps.isMultiple(of: 2) ? "" : ".5") }
 
     /// The minus is the real sign, which is as wide as the plus.
@@ -24,7 +24,7 @@ extension Gain {
     var spoken: String { (steps > 0 ? "plus " : steps < 0 ? "minus " : "") + "\(amount) decibel" + (abs(steps) == 2 ? "" : "s") }
 }
 
-extension Band {
+package extension Band {
     var name: String {
         switch self {
         case .bass: "Bass"
@@ -36,7 +36,7 @@ extension Band {
     }
 }
 
-extension Preset {
+package extension Preset {
     var name: String {
         switch self {
         case .flat: "Flat"
