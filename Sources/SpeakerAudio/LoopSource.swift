@@ -1,10 +1,12 @@
 import AVFAudio
 import Synchronization
 
-/// What the main actor tells the audio thread. The audio thread may not wait for a lock, so this is an atomic value.
+/// What the main actor tells the audio thread. The audio thread may not wait for a lock, so these are atomic values.
 final class Playback: Sendable {
     /// What the samples are multiplied by, from 0 to 1.
     let loudness = Atomic<Float>(0)
+    /// Set before each start, so that the music fades in from silence.
+    let isStarting = Atomic(false)
 }
 
 /// Plays the loop again and again. While nothing is heard, the loop waits, so a pause keeps its place.
@@ -15,6 +17,7 @@ func loopSource(_ loop: [Float], following playback: Playback) -> AVAudioSourceN
     var loudness = Slide()
     return AVAudioSourceNode { _, _, _, buffers in
         let output = UnsafeMutableBufferPointer<Float>(UnsafeMutableAudioBufferListPointer(buffers)[0])
+        if playback.isStarting.exchange(false, ordering: .relaxed) { loudness = Slide() }
         loudness.move(to: playback.loudness.load(ordering: .relaxed))
         for frame in output.indices {
             output[frame] = loop[position] * loudness.next()
