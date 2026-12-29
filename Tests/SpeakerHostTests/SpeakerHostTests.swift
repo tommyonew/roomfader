@@ -90,3 +90,43 @@ private func number(_ value: UInt8) throws -> CommandNumber {
         #expect(host.stateFrame(for: .blue).data == Data([1, 0, 1, 40, 100, 0, 0, 0, 0, 0]))
     }
 }
+
+@Suite struct SubscriptionTests {
+    /// After connecting again, a phone counts from 1. An old number would answer its new commands.
+    @Test func forgetsTheNumberWhenAPhoneSubscribesAgain() throws {
+        var host = SpeakerHost<Phone>()
+        host.subscribe(.red)
+        host.subscribe(.blue)
+        try host.receive(Data([1, 9, 1, 70]), from: .red)
+        try host.receive(Data([1, 200, 4, 1]), from: .blue)
+
+        host.subscribe(.red)
+        #expect(host.stateFrame(for: .red).data == Data([1, 0, 1, 70, 100, 0, 0, 0, 0, 0]))
+        #expect(host.stateFrame(for: .blue).data == Data([1, 200, 1, 70, 100, 0, 0, 0, 0, 0]))
+
+        try host.receive(Data([1, 1, 1, 60]), from: .red)
+        #expect(host.stateFrame(for: .red).data == Data([1, 1, 1, 60, 100, 0, 0, 0, 0, 0]))
+    }
+
+    @Test func forgetsTheNumberWhenAPhoneUnsubscribes() throws {
+        var host = SpeakerHost<Phone>()
+        host.subscribe(.red)
+        host.subscribe(.blue)
+        try host.receive(Data([1, 9, 1, 70]), from: .red)
+        try host.receive(Data([1, 200, 4, 1]), from: .blue)
+
+        host.unsubscribe(.red)
+        #expect(host.stateFrame(for: .red).data == Data([1, 0, 1, 70, 100, 0, 0, 0, 0, 0]))
+        #expect(host.stateFrame(for: .blue).data == Data([1, 200, 1, 70, 100, 0, 0, 0, 0, 0]))
+    }
+
+    /// A phone can write a command and read the state without a subscription.
+    @Test func aPhoneThatNeverSubscribedIsAnsweredToo() throws {
+        var host = SpeakerHost<Phone>()
+        try host.receive(Data([1, 9, 1, 70]), from: .red)
+        #expect(host.stateFrame(for: .red).data == Data([1, 9, 0, 70, 100, 0, 0, 0, 0, 0]))
+
+        host.subscribe(.red)
+        #expect(host.stateFrame(for: .red).data == Data([1, 0, 0, 70, 100, 0, 0, 0, 0, 0]))
+    }
+}
