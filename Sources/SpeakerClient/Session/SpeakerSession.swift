@@ -85,6 +85,8 @@ public final class SpeakerSession {
         finder.startSearch()
     }
 
+    public func send(_ command: SpeakerCommand) {}
+
     /// Goes back to the list when there is no speaker yet to come back to.
     private func reconnect(attempt: Int, after failure: ConnectionFailure? = nil) {
         guard let (speaker, last) = lastContact else { return search(after: failure) }
