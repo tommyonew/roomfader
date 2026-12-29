@@ -21,15 +21,20 @@ public enum SoundError: Error, Equatable {
 
     private let output: Output
     private let loop: [Float]
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)
     private let playback = Playback()
+
+    public private(set) var failure: SoundError?
 
     public convenience init(output: Output = .loudspeaker) {
         self.init(output: output, loop: Music.loop())
     }
 
-    init(output: Output, loop: [Float]) {
+    init(
+        output: Output, loop: [Float],
+        startEngine: @escaping (AVAudioEngine) throws -> Void = { try $0.start() }
+    ) {
         self.output = output
         self.loop = loop
         for (band, filter) in zip(Band.allCases, filters.bands) {
@@ -65,6 +70,8 @@ public enum SoundError: Error, Equatable {
             throw .cannotStart(code: (error as NSError).code)
         }
     }
+
+    public func stop() {}
 
     /// The next samples, for an output in memory only.
     public func render(frames: Int) throws(SoundError) -> [Float] {
