@@ -29,8 +29,10 @@ import Testing
     }
 
     @Test func beginsAtOnceWhileBluetoothIsOnAndOnlyOnce() {
+        speaker.begin(name: "Garden")
         radio.report(.status(.ready))
-        #expect(radio.newCalls() == [])
+        speaker.stop()
+        _ = radio.newCalls()
         speaker.begin(name: "Kitchen")
         speaker.begin(name: "Bath")
         #expect(radio.newCalls() == [.turnOn, .offerService])
@@ -39,10 +41,11 @@ import Testing
     }
 
     @Test func stoppingTakesTheServiceAwayAndForgetsThePhones() {
-        radio.report(.status(.ready))
         speaker.stop()
         #expect(radio.newCalls() == [])
         speaker.begin(name: "Kitchen")
+        radio.report(.status(.ready))
+        radio.report(.serviceAdded(nil))
         radio.report(.advertisingStarted(nil))
         radio.report(.subscribed(red))
         _ = radio.newCalls()
@@ -92,6 +95,7 @@ import Testing
     func afterBluetoothWasAwayEverythingIsOfferedAgainAndThePhonesAreForgotten(status: BluetoothStatus) {
         speaker.begin(name: "Kitchen")
         radio.report(.status(.ready))
+        radio.report(.serviceAdded(nil))
         radio.report(.advertisingStarted(nil))
         radio.report(.subscribed(red))
         radio.report(.subscribed(blue))
@@ -129,6 +133,32 @@ import Testing
         #expect(speaker.advertising == .failed(code: 9))
     }
 
+    /// Stopped and begun again before the first answer came. So there are two answers, and the last one counts.
+    @Test func withoutAServiceItIsNeverCalledRunning() {
+        beginTwice()
+        radio.report(.serviceAdded(nil))
+        radio.report(.serviceAdded(CBError(.operationNotSupported)))
+        radio.report(.advertisingStarted(nil))
+        #expect(speaker.advertising == .failed(code: 13))
+        #expect(radio.write([1, 9, 1, 95]) == .unlikelyError)
+    }
+
+    @Test func anErrorOfTheFirstOfferDoesNotHideTheSecondOne() {
+        beginTwice()
+        radio.report(.serviceAdded(CBError(.operationNotSupported)))
+        radio.report(.serviceAdded(nil))
+        radio.report(.advertisingStarted(CBError(.alreadyAdvertising)))
+        radio.report(.advertisingStarted(nil))
+        #expect(speaker.advertising == .running)
+    }
+
+    private func beginTwice() {
+        speaker.begin(name: "Kitchen")
+        radio.report(.status(.ready))
+        speaker.stop()
+        speaker.begin(name: "Kitchen")
+    }
+
     @Test func showsWhyBluetoothCannotBeUsed() {
         #expect(speaker.problem == nil)
         let steps: [(BluetoothStatus, BluetoothProblem?)] = [
@@ -145,6 +175,7 @@ import Testing
     @Test func everythingThatAWindowShowsIsObserved() {
         speaker.begin(name: "Kitchen")
         radio.report(.status(.ready))
+        radio.report(.serviceAdded(nil))
         #expect(changes({ _ = $0.advertising }) { radio.report(.advertisingStarted(nil)) })
         #expect(changes({ _ = $0.phoneCount }) { radio.report(.subscribed(red)) })
         #expect(changes({ _ = $0.state }) { _ = radio.write([1, 9, 1, 70]) })

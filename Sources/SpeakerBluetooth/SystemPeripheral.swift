@@ -87,7 +87,8 @@ extension SystemPeripheral: @MainActor CBPeripheralManagerDelegate {
         }
     }
 
-    /// Apple's page for this callback: answer the whole list once, with its first request.
+    /// The whole list gets one answer. After a failure, the header wants it for the request that failed. Apple's page
+    /// for this callback wants it for the first one in every case, and this follows the page.
     func peripheralManager(_ manager: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         let writes = requests.map {
             PhoneWrite(phone: $0.central.identifier, offset: $0.offset, value: $0.value ?? Data())

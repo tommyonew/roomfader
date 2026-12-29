@@ -12,6 +12,7 @@ import Testing
         speaker = BluetoothSpeaker(radio: radio)
         speaker.begin(name: "Kitchen")
         radio.report(.status(.ready))
+        radio.report(.serviceAdded(nil))
         radio.report(.subscribed(red))
         radio.report(.subscribed(blue))
     }
@@ -66,7 +67,7 @@ import Testing
         #expect(radio.write([1, 8, 1, 40]) == .success)
         _ = radio.newStates()
         var hookRuns = 0
-        speaker.beforeEachFrame = { _ in hookRuns += 1 }
+        speaker.beforeFrames = { hookRuns += 1 }
         #expect(radio.write(bytes) == .requestNotSupported)
         #expect(hookRuns == 0)
         #expect(radio.newStates() == [])
@@ -76,7 +77,7 @@ import Testing
     /// The header asks for it: the writes of one callback are one unit.
     @Test func severalWritesAreAppliedTogetherOrNotAtAll() {
         var hookRuns = 0
-        speaker.beforeEachFrame = { _ in hookRuns += 1 }
+        speaker.beforeFrames = { hookRuns += 1 }
         #expect(radio.write([1, 9, 1, 70], [1, 10, 1, 101]) == .requestNotSupported)
         #expect(radio.write([1, 9, 1, 101], [1, 10, 1, 70]) == .requestNotSupported)
         #expect(hookRuns == 0)
@@ -85,6 +86,7 @@ import Testing
         #expect(radio.onRead(red, 0) == .success(Data([1, 0, 0, 30, 100, 0, 0, 0, 0, 0])))
 
         #expect(radio.write([1, 9, 1, 70], [1, 10, 1, 60]) == .success)
+        #expect(hookRuns == 1)
         #expect(radio.newStates() == [sent(red, number: 10, volume: 60), sent(blue, volume: 60)])
     }
 
@@ -178,16 +180,23 @@ import Testing
     }
 
     /// The sound until now belongs to the time before the frame. After a pause, it would not count any more.
-    @Test func theHookRunsBeforeEachFrame() {
+    @Test func whatTheHookChangesIsKeptAndTheFramesComeOnTopOfIt() {
         speaker.change { $0.apply(.setPlaying(true)) }
         _ = radio.newStates()
-        var volumes: [Int] = []
-        speaker.beforeEachFrame = { [speaker] host in
-            volumes.append(host.state.volume.percent)
-            if speaker.state.isPlaying { host.drainBattery(afterPlayingFor: .seconds(120)) }
+        speaker.beforeFrames = { [unowned speaker] in
+            speaker.change { $0.drainBattery(afterPlayingFor: .seconds(120)) }
         }
         #expect(radio.write([1, 9, 1, 70], [1, 10, 4, 0]) == .success)
-        #expect(volumes == [30, 70])
-        #expect(radio.newStates().first == .init(phone: red, bytes: [1, 10, 0, 70, 98, 0, 0, 0, 0, 0]))
+        let steps: [(UUID, [UInt8])] = [
+            (red, [1, 0, 1, 30, 99, 0, 0, 0, 0, 0]), (blue, [1, 0, 1, 30, 99, 0, 0, 0, 0, 0]),
+            (red, [1, 10, 0, 70, 99, 0, 0, 0, 0, 0]), (blue, [1, 0, 0, 70, 99, 0, 0, 0, 0, 0]),
+        ]
+        #expect(radio.newStates() == steps.map { .init(phone: $0, bytes: $1) })
+    }
+
+    @Test func aSpeakerThatTheHookStopsAppliesNothing() {
+        speaker.beforeFrames = { [unowned speaker] in speaker.stop() }
+        #expect(radio.write([1, 9, 1, 95]) == .unlikelyError)
+        #expect(speaker.state.volume == Volume(percent: 30))
     }
 }
