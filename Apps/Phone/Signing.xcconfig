@@ -1,0 +1,6 @@
+// Without a Local.xcconfig next to this file, the app builds for the simulator only.
+// For an iPhone, write your own values into it. Git ignores it:
+//   DEVELOPMENT_TEAM = <your team>
+//   BUNDLE_ID_PREFIX = <your prefix>
+BUNDLE_ID_PREFIX = com.example
+#include? "Local.xcconfig"
