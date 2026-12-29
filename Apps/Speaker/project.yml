@@ -1,0 +1,37 @@
+name: RoomfaderSpeaker
+options:
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  SWIFT_VERSION: "6.0"
+  # Signed to run on this Mac only, so it needs no team and no Apple account.
+  CODE_SIGN_STYLE: Manual
+  CODE_SIGN_IDENTITY: "-"
+  # Anyone nearby can send bytes to this app. So the system lets it use Bluetooth, and no files and no network.
+  ENABLE_APP_SANDBOX: YES
+  ENABLE_RESOURCE_ACCESS_BLUETOOTH: YES
+  GENERATE_INFOPLIST_FILE: YES
+  # The app has no App Intents, and Xcode would warn about that in each build.
+  LM_SKIP_METADATA_EXTRACTION: YES
+packages:
+  RoomfaderKit:
+    path: ../..
+targets:
+  RoomfaderSpeaker:
+    type: application
+    platform: macOS
+    sources: App
+    dependencies:
+      - package: RoomfaderKit
+        product: SpeakerKit
+    settings:
+      PRODUCT_NAME: Roomfader Speaker
+      PRODUCT_BUNDLE_IDENTIFIER: com.example.roomfader.speaker
+      MARKETING_VERSION: "1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Roomfader Speaker uses Bluetooth so that your phone can find it and control its sound.
+schemes:
+  RoomfaderSpeaker:
+    build:
+      targets:
+        RoomfaderSpeaker: all

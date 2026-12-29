@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "PhoneKit", targets: ["RemoteFeature", "SpeakerBluetooth", "SpeakerSimulator"]),
-        .library(name: "SpeakerKit", targets: ["SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]),
+        .library(name: "SpeakerKit", targets: ["SpeakerFeature"]),
     ],
     targets: [
         .target(name: "SpeakerProtocol"),
