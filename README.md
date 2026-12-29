@@ -21,7 +21,7 @@ It is a personal project. It copies no brand or product.
 
 | | |
 | --- | --- |
-| Logic, sound and both windows | Package tests, without a radio or a loudspeaker: 329 tests, on 2026-12-30 |
+| Logic, sound and both windows | Package tests, without a radio or a loudspeaker: 330 tests, on 2026-12-30 |
 | Phone app | Unit tests and interface tests in the iOS Simulator, with Apple's accessibility audit in light, dark and the largest text size |
 | Bluetooth on a real iPhone | **Not checked yet.** [The list for the check](docs/device-check.md) |
 | Time from a command to its answer | **Not measured yet.** The app can time 200 commands, see the same list |
