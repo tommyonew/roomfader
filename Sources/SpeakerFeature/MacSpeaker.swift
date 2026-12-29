@@ -27,7 +27,7 @@ import SpeakerProtocol
         return problems
     }
 
-    private let name: String
+    let name: String
     private let bluetooth: BluetoothSpeaker
     private let sound: SpeakerSound
     private let clock: any Clock<Duration>
