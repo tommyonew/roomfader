@@ -30,6 +30,7 @@ public final class SpeakerSession {
 
     private let finder: any SpeakerFinder
     private let clock: any Clock<Duration>
+    @ObservationIgnored private var bluetoothProblem: BluetoothProblem?
     @ObservationIgnored private var found: [NearbySpeaker] = []
     @ObservationIgnored private var connection: Connection?
     @ObservationIgnored private var waitForNextTry: Task<Void, Never>?
@@ -48,7 +49,7 @@ public final class SpeakerSession {
         case .idle, .lost:
             found = []
             lastContact = nil
-            search()
+            goOn()
         case .searching, .connecting, .connected, .reconnecting, .blocked: break
         }
     }
@@ -77,12 +78,7 @@ public final class SpeakerSession {
     /// Starts the five tries from the beginning when the speaker is lost.
     public func tryAgain() {
         guard case .lost = state else { return }
-        reconnect(attempt: 1)
-    }
-
-    private func search(after failure: ConnectionFailure? = nil) {
-        state = .searching(found: found, failure: failure)
-        finder.startSearch()
+        goOn()
     }
 
     /// Without a connection the controls are locked, so a command is not kept for later.
@@ -91,9 +87,13 @@ public final class SpeakerSession {
         connection?.send(command)
     }
 
-    /// Goes back to the list when there is no speaker yet to come back to.
-    private func reconnect(attempt: Int, after failure: ConnectionFailure? = nil) {
-        guard let (speaker, last) = lastContact else { return search(after: failure) }
+    /// Goes back to the speaker of the last contact, or to the list when there was none yet.
+    private func goOn(attempt: Int = 1, after failure: ConnectionFailure? = nil) {
+        if let bluetoothProblem { return state = .blocked(bluetoothProblem) }
+        guard let (speaker, last) = lastContact else {
+            state = .searching(found: found, failure: failure)
+            return finder.startSearch()
+        }
         guard attempt <= waitBeforeEachTry.count else { return state = .lost(speaker) }
         state = .reconnecting(to: speaker, last: last, attempt: attempt)
         waitForNextTry = clock.after(waitBeforeEachTry[attempt - 1]) { [weak self] in self?.open(speaker) }
@@ -115,9 +115,30 @@ public final class SpeakerSession {
     }
 
     private func receive(_ event: FinderEvent) {
-        guard case .found(let speakers) = event, case .searching(_, let failure) = state else { return }
-        found = speakers
-        state = .searching(found: speakers, failure: failure)
+        switch event {
+        case .found(let speakers):
+            guard case .searching(_, let failure) = state else { return }
+            found = speakers
+            state = .searching(found: speakers, failure: failure)
+        case .blocked(let problem):
+            bluetoothProblem = problem
+            stopWhatNeedsBluetooth()
+        case .ready:
+            bluetoothProblem = nil
+            guard case .blocked = state else { return }
+            goOn()
+        }
+    }
+
+    /// The speakers that were found are gone too, because the system forgets them when Bluetooth goes off.
+    private func stopWhatNeedsBluetooth() {
+        switch state {
+        case .idle, .lost: break
+        case .searching, .connecting, .connected, .reconnecting, .blocked:
+            stopEverything()
+            found = []
+            goOn()
+        }
     }
 
     private func receive(_ report: Connection.Report, from speaker: NearbySpeaker) {
@@ -128,9 +149,9 @@ public final class SpeakerSession {
         case .ended(let failure):
             connection = nil
             if case .reconnecting(_, _, let attempt) = state {
-                reconnect(attempt: attempt + 1)
+                goOn(attempt: attempt + 1)
             } else {
-                reconnect(attempt: 1, after: failure)
+                goOn(after: failure)
             }
         }
     }
