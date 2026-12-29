@@ -27,6 +27,7 @@ import SpeakerProtocol
 
     /// After connecting again, the phone sends nothing by itself. That holds here too, so the measurement is over.
     func linkEnded() {
+        if phase == .running { finish() }
     }
 
     func wrote(_ command: Data) {
@@ -58,8 +59,9 @@ import SpeakerProtocol
 
     /// Says what is missing, and has each time, so that nobody has to believe the median.
     static func summary(of times: [Duration], asked count: Int, isSimulated: Bool) -> String {
-        let speaker = "Speaker over Bluetooth"
+        let speaker = isSimulated ? "Simulated speaker, no Bluetooth" : "Speaker over Bluetooth"
         var lines = ["\(speaker): \(times.count) of \(count) commands answered"]
+        if times.count < count { lines.append("Then the link ended, and the last command had no answer") }
         let sorted = times.sorted()
         if let slowest = sorted.last {
             let middle = (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2]) / 2

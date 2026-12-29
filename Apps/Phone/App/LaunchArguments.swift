@@ -20,7 +20,7 @@ import SpeakerSimulator
     }
 
     var commandsToTime: Int? {
-        (values["timeCommands"] as? String).flatMap(Int.init)
+        (values["timeCommands"] as? String).flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil }
     }
 
     func rename(_ finder: SimulatedFinder) -> any SpeakerFinder {
