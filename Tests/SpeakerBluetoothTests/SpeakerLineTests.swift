@@ -51,16 +51,15 @@ private final class TestLine {
         #expect(line.close(.old))
         #expect(!line.close(.old))
         #expect(line.connectedLink == nil)
-        #expect(line.connected() == nil)
         #expect(line.goodbye() == nil)
     }
 
-    @Test(arguments: [true, false])
-    func aNewLinkWaitsUntilTheOldConnectionIsOver(wasConnected: Bool) {
+    @Test func aNewLinkWaitsUntilTheOldConnectionIsOver() {
         _ = line.open(.old, isOver: true)
-        if wasConnected { _ = line.connected() }
+        _ = line.connected()
         _ = line.close(.old)
         #expect(!line.open(.new, isOver: false))
+        #expect(line.connected() == nil)
         #expect(line.connectedLink == nil)
 
         #expect(line.goodbye() == .connect)
@@ -69,15 +68,43 @@ private final class TestLine {
         #expect(line.goodbye() == .end(.new))
     }
 
-    /// The attempt went through just before it was cancelled, and its callback was already on the way.
-    @Test func aLateConnectionOfTheOldLinkIsNotTheOneOfTheNewLink() {
+    /// The headers don't promise a goodbye for such an attempt, and a speaker out of reach is the normal case.
+    /// If the goodbye comes all the same, it is late.
+    @Test func nobodyWaitsForAnAttemptThatNeverConnected() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        #expect(line.open(.new, isOver: false))
+        #expect(line.goodbye() == nil)
+        #expect(line.connected() == .begin(.new))
+        #expect(line.goodbye() == .end(.new))
+    }
+
+    /// The attempt went through just before it was cancelled. So there is a connection, and its goodbye is certain.
+    @Test func aCancelledAttemptThatWentThroughIsWaitedFor() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        #expect(line.connected() == .cancel)
+        #expect(line.connectedLink == nil)
+        #expect(!line.open(.new, isOver: false))
+        #expect(line.goodbye() == .connect)
+        #expect(line.connected() == .begin(.new))
+        #expect(line.goodbye() == .end(.new))
+    }
+
+    /// The assumption of `SpeakerLine` is wrong here: the old connection is reported after the new link has opened.
+    /// It costs this one try, and nothing is left behind that blocks the next one.
+    @Test func anOldConnectionThatIsReportedTooLateCostsOneTry() {
         _ = line.open(.old, isOver: true)
         _ = line.close(.old)
         _ = line.open(.new, isOver: false)
-        #expect(line.connected() == nil)
-        #expect(line.connectedLink == nil)
-        #expect(line.goodbye() == .connect)
         #expect(line.connected() == .begin(.new))
+        #expect(line.goodbye() == .end(.new))
+        #expect(!line.close(.new))
+        #expect(line.connected() == .cancel)
+        #expect(line.goodbye() == nil)
+        #expect(line.open(.next, isOver: false))
+        #expect(line.connected() == .begin(.next))
+        #expect(line.goodbye() == .end(.next))
     }
 
     /// The system can say that the peripheral is disconnected before its callback has come.
@@ -111,28 +138,18 @@ private final class TestLine {
         #expect(line.goodbye() == .end(.next))
     }
 
-    @Test func aWaitingLinkWaitsForEveryLateGoodbye() {
+    /// The first attempt went through and the second one never connected. The new link waits for the first goodbye
+    /// only, and the second one is late.
+    @Test func aGoodbyeAfterTheOneThatWasWaitedForIsLate() {
         _ = line.open(.old, isOver: true)
         _ = line.close(.old)
         _ = line.open(.new, isOver: true)
         _ = line.close(.new)
+        #expect(line.connected() == .cancel)
         #expect(!line.open(.next, isOver: false))
-        #expect(line.goodbye() == nil)
-        #expect(line.connected() == nil)
         #expect(line.goodbye() == .connect)
-        #expect(line.connected() == .begin(.next))
+        #expect(line.goodbye() == nil)
         #expect(line.goodbye() == .end(.next))
-    }
-
-    /// The first goodbye comes while nobody waits. The connection of the second link is still not over.
-    @Test func anEmptyLineIsNotFreeAfterTheFirstOfTwoGoodbyes() {
-        _ = line.open(.old, isOver: true)
-        _ = line.close(.old)
-        _ = line.open(.new, isOver: true)
-        _ = line.close(.new)
-        #expect(line.goodbye() == nil)
-        #expect(!line.open(.next, isOver: false))
-        #expect(line.goodbye() == .connect)
     }
 
     /// The headers don't promise a goodbye for an attempt that never connected. When the new link is connected,
@@ -148,6 +165,7 @@ private final class TestLine {
     /// Otherwise one missing callback would keep the speaker out of reach for ever.
     @Test func aLinkThatWaitedInVainIsTheOnlyOneThatWaits() {
         _ = line.open(.old, isOver: true)
+        _ = line.connected()
         _ = line.close(.old)
         #expect(!line.open(.new, isOver: false))
         #expect(!line.close(.new))
@@ -158,6 +176,7 @@ private final class TestLine {
 
     @Test func theOldLinkCannotCloseTheNewOne() {
         _ = line.open(.old, isOver: true)
+        _ = line.connected()
         _ = line.close(.old)
         _ = line.open(.new, isOver: false)
         #expect(!line.close(.old))
@@ -186,6 +205,7 @@ private final class TestLine {
     @Test func withoutBluetoothAWaitingLinkIsNamedToo() {
         #expect(line.cut() == nil)
         _ = line.open(.old, isOver: true)
+        _ = line.connected()
         _ = line.close(.old)
         _ = line.open(.new, isOver: false)
         #expect(line.cut() == .new)

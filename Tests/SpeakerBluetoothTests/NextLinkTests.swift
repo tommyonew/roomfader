@@ -83,17 +83,36 @@ private let volume70 = Data([1, 1, 1, 70])
     }
 
     /// The price of the rule above, on purpose: the old attempt never said goodbye, and the new one fails at once.
-    /// The link stays silent, and the session closes it after eight seconds. The try after that hears its failure.
+    /// The link stays silent, and only the session closes it, after eight seconds. The try after that is a real one.
     @Test func aFailureInThePlaceOfAMissingGoodbyeIsLeftToTheSession() {
         open().close()
         let second = open()
         radio.report(.goodbye(kitchen.id))
         #expect(log.new() == [])
         second.close()
-        radio.report(.goodbye(kitchen.id))
+        _ = radio.newCalls()
         _ = open()
-        radio.report(.goodbye(kitchen.id))
-        #expect(log.new() == [.ended])
+        #expect(radio.newCalls() == [.connect(kitchen.id)])
+        radio.finishOpening()
+        radio.report(.news(.value(state), from: kitchen.id))
+        #expect(log.new() == [.state(state)])
+    }
+
+    /// The attempt went through although it was cancelled. Without this, the connection would stay open for nobody.
+    @Test func aConnectionThatNobodyWantsIsCancelled() {
+        open().close()
+        _ = radio.newCalls()
+        radio.report(.connected(kitchen.id))
+        #expect(radio.newCalls() == [.cancel(kitchen.id)])
+        #expect(log.new() == [])
+    }
+
+    @Test func aConnectionThatIsReportedAfterAResetIsLeftAlone() {
+        _ = open()
+        radio.report(.status(.unclear))
+        _ = radio.newCalls()
+        radio.report(.connected(kitchen.id))
+        #expect(radio.newCalls() == [])
     }
 
     /// The session doesn't do this today, but the end must leave everything ready for it.
@@ -111,7 +130,9 @@ private let volume70 = Data([1, 1, 1, 70])
     }
 
     @Test func aResetEndsAWaitingLinkToo() {
-        open().close()
+        let old = open()
+        radio.finishOpening()
+        old.close()
         radio.saysDisconnected = false
         let waiting = open()
         _ = radio.newCalls()

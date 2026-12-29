@@ -50,6 +50,7 @@ private let unheardOf = 99
     }
 
     private func authorizations() throws -> [CBManagerAuthorization] {
-        try [.notDetermined, .restricted, .denied, .allowedAlways, #require(CBManagerAuthorization(rawValue: unheardOf))]
+        let unknown = try #require(CBManagerAuthorization(rawValue: unheardOf))
+        return [.notDetermined, .restricted, .denied, .allowedAlways, unknown]
     }
 }

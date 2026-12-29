@@ -6,18 +6,20 @@ import Testing
 /// Opens and closes links to one speaker in every order, while the callbacks of the old ones are still on the way.
 @MainActor @Suite(.timeLimit(.minutes(1))) struct RandomOrderTests {
     @Test func noCallbackEverReachesTheLinkOfAnotherConnection() {
-        var states = 0, silentCancels = 0, lateGoodbyes = 0
+        var states = 0, silentCancels = 0, lateGoodbyes = 0, failedSteps = 0
         for seed in UInt64(1)...2000 {
             let run = RandomOrder(seed: seed)
             run.play()
             states += run.stateCount
             silentCancels += run.radio.silentCancels
             lateGoodbyes += run.radio.lateGoodbyes
+            failedSteps += run.radio.failedSteps
         }
         // Without these, the runs would prove little.
         #expect(states > 1000)
         #expect(silentCancels > 500)
         #expect(lateGoodbyes > 1000)
+        #expect(failedSteps > 1000)
     }
 }
 
@@ -51,23 +53,22 @@ import Testing
         checkThatTheSpeakerIsStillInReach()
     }
 
-    /// The first link may wait in vain for a goodbye that never comes. The second one must get through.
+    /// Whatever happened before, one link is enough when nothing goes wrong any more.
     private func checkThatTheSpeakerIsStillInReach() {
         radio.isCalm = true
         close()
         radio.switchTo(.ready)
-        for _ in 0..<2 where !hasState {
-            close()
-            open()
-            for _ in 0..<20 {
-                radio.somethingHappens()
-                radio.deliverNext()
-            }
+        open()
+        for _ in 0..<20 {
+            radio.somethingHappens()
+            radio.deliverNext()
         }
         #expect(hasState, "seed \(seed): the speaker is out of reach for ever")
     }
 
+    /// The session waits half a second before a new try, so a connection that was reported before has arrived by then.
     private func open() {
+        while radio.isConnectionStillReported { radio.deliverNext() }
         radio.newestLink += 1
         let number = radio.newestLink
         hasState = false
@@ -97,7 +98,8 @@ import Testing
             hasState = true
             stateCount += 1
         case .writeConfirmed: #expect(source?.link == number, "seed \(seed): a write of another connection")
-        case .writeRefused: #expect(!hasState, "seed \(seed): refused while connected")
+        // Without a source, the link has refused it itself, because it wasn't subscribed yet.
+        case .writeRefused: #expect(source == nil || source?.link == number, "seed \(seed): refused by another one")
         case .ended:
             #expect(source?.link == number || !radio.isOn, "seed \(seed): ended by another connection")
             link = nil

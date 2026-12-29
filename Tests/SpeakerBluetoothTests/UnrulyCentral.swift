@@ -2,12 +2,13 @@ import CoreBluetooth
 import Testing
 @testable import SpeakerBluetooth
 
-/// A central manager for one speaker that does everything that the headers allow, also the unpleasant things.
-/// Where they leave something open, the seed decides. Every callback waits in one line, as on the main queue,
+/// A central manager for one speaker that does the unpleasant things that the headers allow: late callbacks,
+/// silence after a cancel, attempts that go through all the same, failed steps and lost connections.
+/// Where the headers leave something open, the seed decides. Every callback waits in one line, as on the main queue,
 /// and remembers for which link it was made. The finder is never told that.
 ///
-/// One thing is assumed: while a connection is still being reported, the peripheral doesn't call itself
-/// disconnected. Only an iPhone can show whether that is true.
+/// It leaves out the search, and a `didConnect` that comes after the next link has opened. `SpeakerLine` assumes
+/// that this doesn't happen, and only an iPhone can show whether that is true.
 @MainActor final class UnrulyCentral: CentralRadio {
     struct Delivery {
         let event: CentralEvent
@@ -29,6 +30,7 @@ import Testing
     private(set) var isOn = false
     private(set) var silentCancels = 0
     private(set) var lateGoodbyes = 0
+    private(set) var failedSteps = 0
     private var phase = Phase.over
     private var owner = 0
     private var line: [Delivery] = []
@@ -69,7 +71,7 @@ import Testing
                 answer(unanswered.removeFirst())
             } else if !isCalm, random.chance(1, of: 4) {
                 enqueue(.goodbye(kitchen.id))
-                phase = .cancelled(saysDisconnected: !isConnectionStillReported && random.chance(1, of: 2))
+                phase = .cancelled(saysDisconnected: random.chance(1, of: 2))
             }
         case .over, .cancelled: break
         }
@@ -121,7 +123,7 @@ import Testing
             // Commands that are pending may or may not complete.
             while !unanswered.isEmpty, random.chance(1, of: 2) { answer(unanswered.removeFirst()) }
             enqueue(.goodbye(kitchen.id))
-            phase = .cancelled(saysDisconnected: !isConnectionStillReported && random.chance(1, of: 2))
+            phase = .cancelled(saysDisconnected: random.chance(1, of: 2))
         case .connecting: cancelAttempt()
         }
     }
@@ -132,7 +134,7 @@ import Testing
         unanswered.append(order)
     }
 
-    private var isConnectionStillReported: Bool {
+    var isConnectionStillReported: Bool {
         line.contains { if case .connected = $0.event { true } else { false } }
     }
 
@@ -147,18 +149,21 @@ import Testing
         default:
             enqueue(.connected(kitchen.id))
             enqueue(.goodbye(kitchen.id))
-            phase = .cancelled(saysDisconnected: false)
+            phase = .cancelled(saysDisconnected: random.chance(1, of: 2))
         }
     }
 
-    /// The bytes of a state name the link, so that a test can see whose state it was.
+    /// The bytes of a state name the link, so that a test can see whose state it was. One of eight steps fails.
     private func answer(_ order: LinkOrder) {
+        let isGood = isCalm || random.chance(7, of: 8)
+        if !isGood { failedSteps += 1 }
+        let error: any Error = random.chance(1, of: 2) ? CBATTError(.requestNotSupported) : CBError(.notConnected)
         let news: LinkNews = switch order {
-        case .findService: .services([.speakerService])
-        case .findCharacteristics: .characteristics([.command, .state])
-        case .subscribe: .subscribed(true)
-        case .read: .value(Data([UInt8(owner)]))
-        case .write: .written(nil)
+        case .findService: .services(isGood ? [.speakerService] : [])
+        case .findCharacteristics: .characteristics(isGood ? [.command, .state] : [])
+        case .subscribe: .subscribed(isGood)
+        case .read: .value(isGood ? Data([UInt8(owner)]) : nil)
+        case .write: .written(isGood ? nil : error)
         }
         enqueue(.news(news, from: kitchen.id))
     }

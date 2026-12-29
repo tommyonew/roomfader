@@ -4,31 +4,14 @@ import SpeakerProtocol
 import Testing
 @testable import SpeakerBluetooth
 
-/// Time stands still, so no limit of the session ever passes. Every sleep ends as if it was cancelled.
-private struct StoppedClock: Clock {
-    struct Instant: InstantProtocol {
-        var time = Duration.zero
-
-        func advanced(by duration: Duration) -> Instant { Instant(time: time + duration) }
-        func duration(to other: Instant) -> Duration { other.time - time }
-        static func < (left: Instant, right: Instant) -> Bool { left.time < right.time }
-    }
-
-    var now: Instant { Instant() }
-    var minimumResolution: Duration { .zero }
-
-    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
-        throw CancellationError()
-    }
-}
-
 /// The real session on the finder. The radio is still played by the test.
-@MainActor @Suite struct SessionTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) struct SessionTests {
     private let radio = FakeCentral()
+    private let clock = TestClock()
     private let session: SpeakerSession
 
     init() {
-        session = SpeakerSession(finder: BluetoothFinder(radio: radio), clock: StoppedClock())
+        session = SpeakerSession(finder: BluetoothFinder(radio: radio), clock: clock)
         session.startSearch()
         radio.report(.status(.ready))
         radio.report(.heard(kitchen.id, advertisedName: "Kitchen", cachedName: nil))
@@ -74,5 +57,21 @@ private struct StoppedClock: Clock {
         #expect(session.state == .reconnecting(to: kitchen, last: speaker(volume: 30), attempt: 1))
         #expect(radio.newCalls() == [])
         session.disconnect()
+    }
+
+    /// A speaker out of reach is the normal case. Here nothing is ever heard of a cancelled attempt, and the
+    /// peripheral doesn't call itself disconnected either. The times are the waits of SPEC 5 and
+    /// 8 seconds for each try.
+    @Test func allFiveTriesReachTheRadioAlsoWhenItStaysSilent() async {
+        connect()
+        radio.report(.goodbye(kitchen.id))
+        radio.saysDisconnected = false
+        var times: [Double] = []
+        for halfSeconds in 1...120 {
+            await clock.advance(by: .milliseconds(500))
+            if radio.newCalls().contains(.connect(kitchen.id)) { times.append(Double(halfSeconds) / 2) }
+        }
+        #expect(times == [0.5, 9.5, 19.5, 31.5, 47.5])
+        #expect(session.state == .lost(kitchen))
     }
 }
