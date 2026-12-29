@@ -3,7 +3,7 @@ import SpeakerProtocol
 import Testing
 @testable import SpeakerAudio
 
-/// A plugged in headphone makes the system stop the engine and send a notice. Here the tests do both.
+/// Plugging in headphones makes the system stop the engine and send a notice. Here the tests do both.
 @MainActor @Suite struct OutputTests {
     private static let noDevice = NSError(domain: NSOSStatusErrorDomain, code: -10875)
 

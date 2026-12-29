@@ -27,6 +27,15 @@ private let music = Music.loop()
         #expect(largestJump(in: samples[(start - 2)...start]) < 0.0001)
     }
 
+    /// The notes end on a half beat, which is 14,400 samples long. A new note begins at zero, so only a note
+    /// that is cut before it has faded out can jump there. The limit is 60 dB below full scale, because the
+    /// chords themselves bend a little.
+    @Test func noNoteIsCutBeforeItsEnd() {
+        for start in stride(from: 14_400, to: music.count, by: 14_400) {
+            #expect(largestJump(in: music[(start - 2)...start]) < 0.001, "sample \(start)")
+        }
+    }
+
     @Test func allBandsAtTwelveDoNotClip() throws {
         let loudest = peak(of: try play(SpeakerSound(output: .memory, loop: music), raised))
         #expect(loudest <= 1)
