@@ -10,7 +10,7 @@ import SwiftUI
         let arguments = LaunchArguments()
         let speaker = SimulatedSpeaker()
         let finder = makeFinder(with: speaker)
-        session = SpeakerSession(finder: finder, clock: arguments.clock)
+        session = SpeakerSession(finder: arguments.rename(finder), clock: arguments.clock)
         arguments.apply(to: speaker, and: finder)
     }
 

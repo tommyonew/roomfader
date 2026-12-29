@@ -7,6 +7,7 @@ import SpeakerSimulator
 ///     -speakerSilent YES          the speaker is in the list, but it never answers
 ///     -speakerAway 5              the first command ends the link, and the speaker is out of reach for 5 seconds
 ///     -bluetoothProblem off       also notAllowed and notSupported
+///     -speakerName "A long name"  the simulated speaker has this name
 ///     -clockSpeed 4               the waits of the session take a quarter of their time
 @MainActor struct LaunchArguments {
     private let values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -14,6 +15,10 @@ import SpeakerSimulator
     var clock: any Clock<Duration> {
         guard let speed = (values["clockSpeed"] as? String).flatMap(Int.init) else { return ContinuousClock() }
         return FastClock(speed: speed)
+    }
+
+    func rename(_ finder: SimulatedFinder) -> any SpeakerFinder {
+        (values["speakerName"] as? String).map { RenamingFinder(finder, name: $0) } ?? finder
     }
 
     /// The session must be there already, because it listens to the finder.
@@ -51,5 +56,26 @@ private struct FastClock: Clock {
 
     func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
         try await ContinuousClock().sleep(until: start + (deadline - start) / speed, tolerance: tolerance)
+    }
+}
+
+private final class RenamingFinder: SpeakerFinder {
+    var onEvent: (@MainActor (FinderEvent) -> Void)?
+    private let finder: SimulatedFinder
+    private let name: String
+
+    init(_ finder: SimulatedFinder, name: String) {
+        self.finder = finder
+        self.name = name
+        finder.onEvent = { [weak self] in self?.passOn($0) }
+    }
+
+    func startSearch() { finder.startSearch() }
+    func stopSearch() { finder.stopSearch() }
+    func link(to speaker: NearbySpeaker) -> any SpeakerLink { finder.link(to: speaker) }
+
+    private func passOn(_ event: FinderEvent) {
+        guard case .found(let speakers) = event else { onEvent?(event); return }
+        onEvent?(.found(speakers.map { NearbySpeaker(id: $0.id, name: name) }))
     }
 }

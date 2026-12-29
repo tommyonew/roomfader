@@ -41,13 +41,13 @@ struct SoundView: View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 0) {
             ForEach(Band.allCases, id: \.self) { band in
                 if textSize.isAccessibilitySize {
-                    HStack { Text(band.name); Spacer(); gain(of: band) }.accessibilityHidden(true)
+                    HStack { Text(band.name); Spacer(); value(of: band) }.accessibilityHidden(true)
                     fader(for: band)
                 } else {
                     GridRow {
                         Text(band.name).accessibilityHidden(true)
                         fader(for: band)
-                        gain(of: band).accessibilityHidden(true)
+                        column(for: band).accessibilityHidden(true)
                     }
                 }
             }
@@ -55,12 +55,13 @@ struct SoundView: View {
         .font(.subheadline)
     }
 
-    /// As wide as the longest value, so that a slider keeps its width while it moves.
-    private func gain(of band: Band) -> some View {
-        Text("−10.5 dB").hidden().overlay(alignment: .trailing) {
-            Text(remote.speaker.equalizer[band].text).foregroundStyle(Paint.quiet)
-        }
-        .monospacedDigit()
+    private func value(of band: Band) -> some View {
+        Text(remote.speaker.equalizer[band].text).foregroundStyle(Paint.quiet).monospacedDigit()
+    }
+
+    /// As wide as the longest value, so that the slider beside it keeps its width while it moves.
+    private func column(for band: Band) -> some View {
+        Text("−10.5 dB").monospacedDigit().hidden().overlay(alignment: .trailing) { value(of: band) }
     }
 
     private func fader(for band: Band) -> some View {

@@ -8,6 +8,8 @@ import XCTest
     private let app = XCUIApplication()
     private var issues: [String] = []
     private var hasLargestText = false
+    /// A name comes from the speaker and can be long. No text size may cut it off.
+    private var speakerName: String { hasLargestText ? "Simulated speaker by the living room window" : "Simulated speaker" }
     private var look = XCUIDevice.Appearance.light
 
     override func setUp() async throws {
@@ -34,7 +36,7 @@ import XCTest
         try auditTheWayToASpeaker()
         try auditTheRemoteUntilItIsLost(clockSpeed: 2, secondsAway: 120)
         app.buttons["Choose another speaker"].tap()
-        app.buttons["Simulated speaker"].expectToExist()
+        app.buttons[speakerName].expectToExist()
         for problem in ["off", "notAllowed", "notSupported"] { try auditBlocked(problem) }
     }
 
@@ -43,7 +45,7 @@ import XCTest
         try audit("start", downTo: "Find speakers")
         app.buttons["Find speakers"].tap()
         try audit("find", downTo: "Stop")
-        app.buttons["Simulated speaker"].tap()
+        app.buttons[speakerName].tap()
         // Gone after 8 seconds, so there is time for one look. The other screens have the same colours.
         try audit("connecting", downTo: "Cancel", inBothLooks: false)
         app.staticTexts["Couldn’t connect"].expectToExist(within: 12)
@@ -53,7 +55,7 @@ import XCTest
     private func auditTheRemoteUntilItIsLost(clockSpeed: Int, secondsAway: Int) throws {
         launch("-speakerAway", "\(secondsAway)", "-clockSpeed", "\(clockSpeed)")
         app.buttons["Find speakers"].tap()
-        app.buttons["Simulated speaker"].tap()
+        app.buttons[speakerName].tap()
         app.staticTexts["Connected"].expectToExist()
         try audit("remote", downTo: "Disconnect")
         app.buttons["Play"].tap()
@@ -73,7 +75,7 @@ import XCTest
 
     private func launch(_ arguments: String...) {
         let size = hasLargestText ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"
-        app.launchArguments = arguments + ["-UIPreferredContentSizeCategoryName", size]
+        app.launchArguments = arguments + ["-speakerName", speakerName, "-UIPreferredContentSizeCategoryName", size]
         app.launch()
         app.buttons["Find speakers"].expectToExist(within: 10)
         if !hasLook { change(to: look) }
