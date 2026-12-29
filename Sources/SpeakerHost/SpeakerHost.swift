@@ -36,7 +36,8 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
         pauseIfEmpty()
     }
 
-    /// The caller measures the sound, because the speaker has no clock.
+    /// The caller measures the sound, because the speaker has no clock. A paused speaker loses nothing,
+    /// so the sound before a pause has to be reported before the command to pause.
     public mutating func drainBattery(afterPlayingFor duration: Duration) {
         guard state.isPlaying else { return }
         soundSinceLastPercent += duration
@@ -47,11 +48,13 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
         pauseIfEmpty()
     }
 
+    /// Doesn't start the sound, also when the battery was empty. The speaker must not get loud by surprise.
     public mutating func chargeBattery() {
         state.battery = Battery(percent: 100)
         soundSinceLastPercent = .zero
     }
 
+    /// The whole state, with the number of the last command that was applied for this phone.
     public func stateFrame(for phone: Phone) -> StateFrame {
         StateFrame(acknowledged: acknowledged[phone], state: state)
     }
