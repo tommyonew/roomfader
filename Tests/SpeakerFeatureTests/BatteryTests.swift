@@ -14,6 +14,8 @@ import Testing
     private func touchAControl() { bench.speaker.apply(.setVolume(bench.speaker.state.volume)) }
 
     @Test func runsDownAndTellsThePhonesWhileNobodyTouchesAControl() async {
+        // The report comes every second. From an odd moment on, a longer wait would be too late for the 120th.
+        await bench.clock.advance(by: .seconds(1))
         bench.speaker.apply(.setPlaying(true))
         _ = bench.radio.newStates(for: red)
         await bench.clock.advance(by: .seconds(119))

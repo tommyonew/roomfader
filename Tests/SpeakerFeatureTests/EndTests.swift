@@ -12,15 +12,20 @@ import Testing
         bench.speaker.apply(.setPlaying(true))
         #expect(try await bench.loudness() == 0.2)
         var samples = try bench.sound.render(frames: 120)
-        let end = Task { await bench.speaker.end() }
+        var isOver = false
+        Task {
+            await bench.speaker.end()
+            isOver = true
+        }
         await bench.clock.advance(by: .milliseconds(99))
         try #require(bench.sound.engine.isRunning)
         samples += try bench.sound.render(frames: 4_800)
         #expect(largestJump(in: samples + [0, 0]) < 0.001)
+        #expect(!isOver)
 
         await bench.clock.advance(by: .milliseconds(1))
         #expect(!bench.sound.engine.isRunning)
-        await end.value
+        #expect(isOver)
     }
 
     @Test func thePhonesAreSentAwayAndNothingStartsTheMusicAgain() async throws {
@@ -29,7 +34,7 @@ import Testing
         bench.speaker.apply(.setPlaying(true))
         await bench.clock.letTasksRun()
         _ = bench.radio.newCalls()
-        let end = Task { await bench.speaker.end() }
+        Task { await bench.speaker.end() }
         await bench.clock.letTasksRun()
         #expect(bench.radio.newCalls() == ["withdraw"])
         #expect(bench.speaker.phoneCount == 0)
@@ -38,7 +43,6 @@ import Testing
         bench.speaker.apply(.setVolume(Volume(percent: 100)))
         #expect(try await bench.loudness() == 0)
         await bench.clock.advance(by: .milliseconds(100))
-        await end.value
         #expect(try await bench.loudness() == nil)
         bench.speaker.begin()
         #expect(bench.radio.newCalls() == [])
@@ -51,9 +55,8 @@ import Testing
         // A second begin must not report the sound a second time, because the end would stop only one of them.
         bench.speaker.begin()
         bench.speaker.apply(.setPlaying(true))
-        let end = Task { await bench.speaker.end() }
+        Task { await bench.speaker.end() }
         await bench.clock.advance(by: .seconds(200))
-        await end.value
         #expect(bench.speaker.state.battery == Battery(percent: 100))
     }
 
