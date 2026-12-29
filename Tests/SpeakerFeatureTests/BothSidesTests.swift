@@ -12,6 +12,7 @@ import Testing
         let bench = Bench(isOutputThere: false)
         bench.speaker.begin()
         bench.radio.report(.status(.ready))
+        bench.radio.report(.serviceAdded(nil))
         let line = Line(to: bench.radio)
         let phone = SpeakerSession(finder: line, clock: bench.clock)
         phone.startSearch()

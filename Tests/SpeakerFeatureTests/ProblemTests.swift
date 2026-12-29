@@ -105,7 +105,6 @@ import Testing
     /// 9 is `CBError.alreadyAdvertising`.
     @Test func aSpeakerThatPhonesCannotFindIsShownAndCanBeTriedAgain() {
         bench.open()
-        bench.radio.report(.serviceAdded(nil))
         bench.radio.report(.advertisingStarted(CBError(.alreadyAdvertising)))
         #expect(bench.speaker.problems == [.advertising(code: 9)])
         _ = bench.radio.newCalls()

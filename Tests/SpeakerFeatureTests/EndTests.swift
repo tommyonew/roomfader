@@ -34,9 +34,8 @@ import Testing
         #expect(bench.radio.newCalls() == ["withdraw"])
         #expect(bench.speaker.phoneCount == 0)
 
-        // It was on the way when the speaker stopped.
-        bench.radio.write([1, 9, 1, 100], [1, 10, 4, 1])
-        bench.speaker.apply(.setPlaying(true))
+        // The window is still there for a moment, and its controls too.
+        bench.speaker.apply(.setVolume(Volume(percent: 100)))
         #expect(try await bench.loudness() == 0)
         await bench.clock.advance(by: .milliseconds(100))
         await end.value

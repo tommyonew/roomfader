@@ -43,6 +43,7 @@ import SpeakerProtocol
     func open() {
         speaker.begin()
         radio.report(.status(.ready))
+        radio.report(.serviceAdded(nil))
         radio.report(.subscribed(red))
         radio.report(.subscribed(blue))
     }

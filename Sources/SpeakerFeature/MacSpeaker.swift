@@ -1,4 +1,3 @@
-import Foundation
 import Observation
 import SpeakerAudio
 import SpeakerBluetooth
@@ -52,7 +51,7 @@ import SpeakerProtocol
         self.sound = sound
         self.clock = clock
         time = clock.stopwatch()
-        bluetooth.beforeEachFrame = { [weak self] host in self?.reportSound(to: &host) }
+        bluetooth.beforeFrames = { [weak self] in self?.reportSound() }
     }
 
     /// Once, when the app opens. The system may then ask the person for Bluetooth.
@@ -79,12 +78,14 @@ import SpeakerProtocol
 
     /// The speaker's own controls.
     public func apply(_ command: SpeakerCommand) {
-        change { $0.apply(command) }
+        reportSound()
+        bluetooth.change { $0.apply(command) }
     }
 
     /// An empty speaker stays paused, so that charging makes no sound.
     public func charge() {
-        change { $0.chargeBattery() }
+        reportSound()
+        bluetooth.change { $0.chargeBattery() }
     }
 
     /// Repairs only what is broken, because a new start of Bluetooth sends the phones away.
@@ -120,26 +121,20 @@ import SpeakerProtocol
         if isBroken, state.isPlaying { apply(.setPlaying(false)) }
     }
 
-    private func change(_ change: (inout SpeakerHost<UUID>) -> Void) {
-        bluetooth.change { host in
-            reportSound(to: &host)
-            change(&host)
-        }
-    }
-
     /// Comes before every change, because any of them can be a pause. The time of a pause is reported too,
     /// and a paused speaker loses nothing. So each moment is reported once.
-    private func reportSound(to host: inout SpeakerHost<UUID>) {
+    private func reportSound() {
         let now = time()
-        host.drainBattery(afterPlayingFor: now - lastReport)
+        let played = now - lastReport
         lastReport = now
+        bluetooth.change { $0.drainBattery(afterPlayingFor: played) }
     }
 
     /// Otherwise the battery would stand still until somebody touches a control.
     private func reportRegularly() {
         nextReport = clock.after(Self.timeBetweenReports) { [weak self] in
             guard let self else { return }
-            if state.isPlaying { change { _ in } }
+            if state.isPlaying { reportSound() }
             reportRegularly()
         }
     }
