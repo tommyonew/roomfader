@@ -1,14 +1,92 @@
+/// Decides which link may use the connection to one speaker. CoreBluetooth can give the same `CBPeripheral`
+/// to two links, one after the other, and its callbacks don't say which of them they mean.
+///
+/// So a new link waits until the old connection is over. The headers promise that nothing follows after the
+/// goodbye, `didDisconnectPeripheral`. They don't promise a goodbye for an attempt that never connected.
 struct SpeakerLine<Link: Equatable> {
     enum Step: Equatable {
         case connect
         case end(Link)
     }
 
-    var connectedLink: Link? { nil }
+    private enum Stage {
+        case free
+        case connecting(Link)
+        case connected(Link)
+        /// The old connection was cancelled. The next link connects after the goodbye.
+        case leaving(next: Link?)
+    }
 
-    mutating func open(_ link: Link, isOver: Bool) -> Bool { false }
-    mutating func close(_ link: Link) -> Bool { false }
-    mutating func connected() -> Link? { nil }
-    mutating func goodbye() -> Step? { nil }
-    mutating func cut() -> Link? { nil }
+    private var stage = Stage.free
+    /// The goodbye of an old connection can still come. It must not end the link that uses the line by then.
+    private var owesGoodbye = false
+
+    /// The only link that may hear something about services, writes and states.
+    var connectedLink: Link? {
+        if case .connected(let link) = stage { link } else { nil }
+    }
+
+    /// The link before it is closed by now. True if this one may connect at once.
+    /// `isOver` is what the system says about the old connection.
+    mutating func open(_ link: Link, isOver: Bool) -> Bool {
+        if case .leaving = stage, !isOver {
+            stage = .leaving(next: link)
+            return false
+        }
+        stage = .connecting(link)
+        return true
+    }
+
+    /// True if there is a connection or an attempt to cancel.
+    mutating func close(_ link: Link) -> Bool {
+        switch stage {
+        case .connecting(link), .connected(link):
+            stage = .leaving(next: nil)
+            owesGoodbye = true
+            return true
+        // It has waited in vain. The goodbye may never come, so the next link doesn't wait for it again.
+        case .leaving(next: link):
+            stage = .free
+            return false
+        case .free, .connecting, .connected, .leaving: return false
+        }
+    }
+
+    /// The link that is connected now. A cancelled attempt can still go through, but it belongs to nobody.
+    mutating func connected() -> Link? {
+        guard case .connecting(let link) = stage else { return nil }
+        stage = .connected(link)
+        // The callbacks keep their order, so nothing old can come any more.
+        owesGoodbye = false
+        return link
+    }
+
+    /// A connection is over, or an attempt has failed.
+    mutating func goodbye() -> Step? {
+        let isLate = owesGoodbye
+        owesGoodbye = false
+        switch stage {
+        case .leaving(let next?):
+            stage = .connecting(next)
+            return .connect
+        case .connecting(let link) where !isLate, .connected(let link) where !isLate:
+            stage = .free
+            return .end(link)
+        case .leaving: stage = .free
+        case .free, .connecting, .connected: break
+        }
+        return nil
+    }
+
+    /// Bluetooth can't be used any more, so every connection is dead. Returns the link that must hear it.
+    mutating func cut() -> Link? {
+        defer { stage = .free }
+        switch stage {
+        case .free: return nil
+        case .leaving(let next): return next
+        case .connecting(let link), .connected(let link):
+            owesGoodbye = true
+            return link
+        }
+    }
 }
