@@ -40,10 +40,9 @@ private struct TallSlider: UIViewRepresentable {
         slider.minimumValue = Float(fader.range.lowerBound)
         slider.maximumValue = Float(fader.range.upperBound)
         if #available(iOS 26, *), let middle = fader.middle {
-            slider.trackConfiguration = .init(
-                allowsTickValuesOnly: false, neutralValue: Float(middle),
-                enabledRange: slider.minimumValue...slider.maximumValue, ticks: []
-            )
+            // A share of the track, not a value.
+            let share = (middle - fader.range.lowerBound) / (fader.range.upperBound - fader.range.lowerBound)
+            slider.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: Float(share), ticks: [])
         }
         let coordinator = context.coordinator
         slider.addAction(UIAction { action in
