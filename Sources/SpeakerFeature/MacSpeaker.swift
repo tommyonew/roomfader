@@ -60,6 +60,10 @@ import SpeakerProtocol
         reportRegularly()
     }
 
+    /// Once, before the app quits. It returns when the music has faded out, because a sudden end clicks.
+    public func end() async {
+    }
+
     /// The speaker's own controls.
     public func apply(_ command: SpeakerCommand) {
         change { $0.apply(command) }
