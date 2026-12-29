@@ -76,10 +76,64 @@ import Testing
         let bench = Bench()
         bench.open()
         let window = DrawnWindow(bench.speaker)
-        try window.drag("Volume", to: 60.4)
+        try window.move("Volume", to: 60.4)
         #expect(bench.speaker.state.volume == Volume(percent: 60))
-        try window.drag("Treble", to: -3.3)
+        try window.move("Treble", to: -3.3)
         #expect(bench.speaker.state.equalizer == Equalizer(treble: -3.5))
         #expect(bench.radio.newStates(for: red).last == [1, 0, 0, 60, 100, 0, 0, 0, 0, 0xF9])
+    }
+
+    /// The phones hear each value on the way, not only the last one.
+    @Test func theMouseMovesTheVolume() throws {
+        let bench = Bench()
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        _ = bench.radio.newStates(for: red)
+        try window.drag("Volume", to: [40, 55, 60])
+        #expect(bench.radio.newStates(for: red).map { $0[3] } == [40, 55, 60])
+        // After the drag, a key moves the slider again.
+        try window.move("Volume", to: 65)
+        #expect(bench.speaker.state.volume == Volume(percent: 65))
+    }
+
+    /// The mouse goes on moving at once, before the window has shown the change of the phone.
+    @Test func aPhoneTakesTheVolumeAwayFromTheMouse() throws {
+        let bench = Bench()
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        _ = bench.radio.newStates(for: red)
+        try window.drag("Volume", to: [80, 85]) { bench.radio.write([1, 1, 1, 10]) }
+        #expect(bench.radio.newStates(for: red).map { $0[3] } == [80, 10])
+        #expect(bench.speaker.state.volume == Volume(percent: 10))
+    }
+
+    @Test func theButtonsPlayChargeAndChooseAPreset() throws {
+        let bench = Bench()
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        #expect(window.selected == ["Flat"])
+        try window.press("Punch")
+        #expect(bench.speaker.state.equalizer == Equalizer(bass: 6, lowMid: 1, mid: -1.5, highMid: 2, treble: 4))
+        #expect(window.selected == ["Punch"])
+        try window.press("Play")
+        #expect(bench.speaker.state.isPlaying)
+        bench.clock.jump(by: .seconds(120))
+        try window.press("Pause")
+        #expect(!bench.speaker.state.isPlaying)
+        #expect(bench.speaker.state.battery == Battery(percent: 99))
+        try window.press("Charge")
+        #expect(bench.speaker.state.battery == Battery(percent: 100))
+    }
+
+    @Test func aProblemIsShownUntilTryAgainRepairsIt() throws {
+        let bench = Bench(isOutputThere: false)
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        #expect(window.names.contains("No sound"))
+        #expect(window.names.contains("Code -10875"))
+        bench.isOutputThere = true
+        try window.press("Try again")
+        #expect(bench.speaker.problems.isEmpty)
+        #expect(!window.names.contains("No sound"))
     }
 }

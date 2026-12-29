@@ -92,6 +92,14 @@ import Testing
         #expect(sent.values == [35, 30])
     }
 
+    @Test func aKeyIsSentAfterADragToo() {
+        show(30)
+        slider.hold { moveKnob(to: 40) }
+        show(40)
+        moveKnob(to: 45)
+        #expect(sent.values == [40, 45])
+    }
+
     @Test func voiceOverMovesInStepsAndStopsAtTheEnd() {
         show(93)
         #expect(slider.accessibilityPerformIncrement())
