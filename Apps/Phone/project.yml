@@ -30,6 +30,15 @@ targets:
       INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Roomfader uses Bluetooth to find your speaker and to control its sound.
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+  RoomfaderTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: Tests
+    dependencies:
+      - package: RoomfaderKit
+        product: PhoneKit
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).roomfader.tests
   RoomfaderUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -43,8 +52,11 @@ schemes:
     build:
       targets:
         Roomfader: all
+        RoomfaderTests: [test]
         RoomfaderUITests: [test]
     test:
       targets:
+        - name: RoomfaderTests
+          parallelizable: false
         - name: RoomfaderUITests
           parallelizable: false
