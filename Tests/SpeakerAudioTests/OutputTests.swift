@@ -90,6 +90,39 @@ import Testing
         #expect(sound.engine.isRunning)
     }
 
+    @Test func aStartThatFailsIsShownUntilTheStop() {
+        let sound = SpeakerSound(output: .memory, loop: tone(1000)) { _ in throw Self.noDevice }
+        #expect(throws: SoundError.cannotStart(code: -10875)) { try sound.start() }
+        #expect(sound.failure == .cannotStart(code: -10875))
+        sound.stop()
+        #expect(sound.failure == nil)
+    }
+
+    /// Whoever listens may have paused in the meantime. So the old state is never heard again.
+    @Test(arguments: [true, false])
+    func afterAFailureTheSoundTellsOfItAndIsSilentUntilItGetsAState(byItself: Bool) async throws {
+        var isDeviceThere = true
+        let sound = SpeakerSound(output: .memory, loop: tone(1000)) { engine in
+            guard isDeviceThere else { throw Self.noDevice }
+            try engine.start()
+        }
+        sound.apply(state())
+        try sound.start()
+        _ = try sound.render(frames: second / 4)
+        var heard: [SoundError?] = []
+        sound.whenItBreaksOff = { [weak sound] in heard.append(sound?.failure) }
+        isDeviceThere = false
+        await changeTheOutput(of: sound)
+        #expect(heard == [.cannotStart(code: -10875)])
+        isDeviceThere = true
+        if byItself { await changeTheOutput(of: sound) } else { try sound.start() }
+        #expect(peak(of: try sound.render(frames: second / 4)) < 0.000001)
+        sound.apply(state())
+        _ = try sound.render(frames: second / 4)
+        #expect(abs(peak(of: try sound.render(frames: second / 4)) - 0.2) < 0.001)
+        #expect(heard.count == 1)
+    }
+
     /// The loudspeaker asks for samples from a thread of its own, and not from the main actor.
     @Test func anotherThreadMayAskForSamples() async throws {
         let engine = try speaker(playing: tone(1000), state()).engine

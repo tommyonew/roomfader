@@ -38,6 +38,7 @@ final class TestClock: Clock {
 
     var now: Instant { state.withLock { $0.now } }
     var minimumResolution: Duration { .zero }
+    var sleeperCount: Int { state.withLock { $0.sleepers.count } }
 
     /// Stops at each deadline on the way, so that a timer that starts another one sees the right time.
     @MainActor func advance(by duration: Duration) async {

@@ -58,6 +58,8 @@ import Testing
     @Test func nothingOpensBeforeTheAppBeginsAndItBeginsOnce() async throws {
         #expect(bench.radio.newCalls() == [])
         #expect(try await bench.loudness() == nil)
+        bench.speaker.apply(.setPlaying(true))
+        #expect(!bench.speaker.state.isPlaying)
         bench.speaker.begin()
         #expect(bench.radio.newCalls() == ["turnOn"])
         #expect(try await bench.loudness() == 0)

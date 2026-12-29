@@ -47,7 +47,7 @@ import Testing
         #expect(bench.radio.newStates(for: red) == [])
     }
 
-    /// Headphones that are pulled out, for example. The music may come back in a loudspeaker, so it waits for a person.
+    /// Headphones are pulled out, and there is no other output. When one comes, the music waits for a person.
     @Test(arguments: [true, false])
     func aSoundThatBreaksOffPausesTheSpeakerAndStaysPausedAfterTheRepair(byItself: Bool) async throws {
         bench.open()
@@ -71,6 +71,52 @@ import Testing
         bench.clock.jump(by: .seconds(50))
         bench.speaker.apply(.setPlaying(false))
         #expect(bench.speaker.state.battery == Battery(percent: 99))
+    }
+
+    /// The notice of a new output comes between the failure and the next turn of the speaker.
+    @Test func anOutputThatIsBackAtOnceStaysSilentAfterThePhonesHeardOfAPause() async throws {
+        try await playMusic()
+        bench.isOutputThere = false
+        bench.announceAnotherOutput()
+        await Task.yield()
+        bench.isOutputThere = true
+        bench.announceAnotherOutput()
+        let samples = try await bench.firstSamples()
+        #expect(isSilent(samples))
+        #expect(bench.radio.newStates(for: red) == [[1, 0, 0, 30, 100, 0, 0, 0, 0, 0]])
+        #expect(try await bench.loudness() == 0)
+    }
+
+    /// Both notices wait already, so the failure is over before the speaker has a turn.
+    @Test func aFailureBetweenTwoNoticesPausesTheSpeakerToo() async throws {
+        try await playMusic()
+        bench.nextFailures = [-10875]
+        bench.announceAnotherOutput()
+        bench.announceAnotherOutput()
+        let samples = try await bench.firstSamples()
+        #expect(isSilent(samples))
+        #expect(!bench.speaker.state.isPlaying)
+        #expect(bench.radio.newStates(for: red) == [[1, 0, 0, 30, 100, 0, 0, 0, 0, 0]])
+        #expect(bench.speaker.problems == [])
+        #expect(try await bench.loudness() == 0)
+    }
+
+    /// The system only moves the sound, so nothing is broken.
+    @Test func theMusicGoesOnAtTheSameVolumeInAnotherOutput() async throws {
+        try await playMusic()
+        await bench.changeTheOutput()
+        #expect(bench.speaker.state.isPlaying)
+        #expect(bench.radio.newStates(for: red) == [])
+        #expect(try await bench.loudness() == 0.018)
+    }
+
+    @Test func aSecondFailureShowsItsOwnCode() async {
+        bench.open()
+        bench.isOutputThere = false
+        await bench.changeTheOutput()
+        bench.nextFailures = [-10851]
+        bench.speaker.tryAgain()
+        #expect(bench.speaker.problems == [.sound(.cannotStart(code: -10851))])
     }
 
     /// A second failure must not outlive the repair that the sound makes by itself.
@@ -133,4 +179,14 @@ import Testing
         bench.speaker.tryAgain()
         #expect(isChanged.withLock { $0 })
     }
+
+    private func playMusic() async throws {
+        bench.open()
+        bench.speaker.apply(.setPlaying(true))
+        #expect(try await bench.loudness() == 0.018)
+        _ = bench.radio.newStates(for: red)
+    }
+
+    /// Less than a millionth of full scale, which is 120 dB below it.
+    private func isSilent(_ samples: [Float]) -> Bool { samples.allSatisfy { abs($0) < 0.000001 } }
 }

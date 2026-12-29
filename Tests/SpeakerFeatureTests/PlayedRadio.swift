@@ -28,9 +28,13 @@ let blue = UUID()
 
     func report(_ event: PeripheralEvent) { onEvent?(event) }
 
-    /// The frames of one callback. No test here sends a frame that the speaker refuses.
+    /// The frames of one callback, which the speaker has to take.
     func write(_ frames: [UInt8]..., from phone: UUID = red) {
-        #expect(onWrite(frames.map { PhoneWrite(phone: phone, offset: 0, value: Data($0)) }) == .success)
+        #expect(isTaken(frames, from: phone))
+    }
+
+    func isTaken(_ frames: [[UInt8]], from phone: UUID = red) -> Bool {
+        onWrite(frames.map { PhoneWrite(phone: phone, offset: 0, value: Data($0)) }) == .success
     }
 
     /// The answer goes to the states of the phone.

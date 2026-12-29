@@ -23,6 +23,8 @@ public enum SoundError: Error, Equatable {
 
     /// Why the music ended by itself. It is nil again when the music is back.
     public private(set) var failure: SoundError?
+    /// Called in the turn in which the music can't go on by itself, because the headphones are gone, for example.
+    @ObservationIgnored public var whenItBreaksOff: (@MainActor () -> Void)?
 
     let engine = AVAudioEngine()
     private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)

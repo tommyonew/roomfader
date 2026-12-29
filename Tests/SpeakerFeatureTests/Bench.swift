@@ -13,15 +13,27 @@ import SpeakerProtocol
     let speaker: MacSpeaker
     private let output: Output
 
-    /// Without it, the engine can't start.
+    /// What the engine finds when it starts.
     @MainActor private final class Output {
         var isThere: Bool
+        var nextFailures: [Int] = []
         init(isThere: Bool) { self.isThere = isThere }
+
+        func open() throws {
+            let failure: Int? = nextFailures.isEmpty ? (isThere ? nil : -10875) : nextFailures.removeFirst()
+            if let failure { throw NSError(domain: NSOSStatusErrorDomain, code: failure) }
+        }
     }
 
     var isOutputThere: Bool {
         get { output.isThere }
         set { output.isThere = newValue }
+    }
+
+    /// The codes with which the next starts fail, one for each start.
+    var nextFailures: [Int] {
+        get { output.nextFailures }
+        set { output.nextFailures = newValue }
     }
 
     /// A whole number of hertz, so that the tone repeats without a step.
@@ -33,7 +45,7 @@ import SpeakerProtocol
         let output = Output(isThere: isOutputThere)
         self.output = output
         sound = SpeakerSound(output: .memory, loop: tone) { engine in
-            guard output.isThere else { throw NSError(domain: NSOSStatusErrorDomain, code: -10875) }
+            try output.open()
             try engine.start()
         }
         speaker = MacSpeaker(name: "Kitchen", bluetooth: BluetoothSpeaker(radio: radio), sound: sound, clock: clock)
@@ -56,6 +68,18 @@ import SpeakerProtocol
         _ = try sound.render(frames: 12_000)
         let loudest = try sound.render(frames: 4_800).map(abs).max() ?? 0
         return (Double(loudest) * 1000).rounded() / 1000
+    }
+
+    /// The samples of the first turn after the output has opened again. A turn later, a fault could be gone.
+    func firstSamples() async throws -> [Float] {
+        for _ in 0..<10 where !sound.engine.isRunning { await Task.yield() }
+        return try sound.render(frames: 4_800)
+    }
+
+    /// The system has stopped the engine and has sent its notice, but the speaker had no turn yet.
+    func announceAnotherOutput() {
+        sound.engine.stop()
+        NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: sound.engine)
     }
 
     /// What the system does when headphones come or go. Its notice comes from a thread of its own.
