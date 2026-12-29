@@ -1,3 +1,4 @@
+import AVFAudio
 import SpeakerProtocol
 
 public enum SoundError: Error, Equatable {
@@ -14,14 +15,67 @@ public enum SoundError: Error, Equatable {
     }
 
     public static let sampleRate = 48_000
+    private static let widthInOctaves: Float = 1.5
+    private static let framesPerRender: AVAudioFrameCount = 512
+    private static let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1)
 
-    init(output: Output, loop: [Float]) {}
+    private let output: Output
+    private let loop: [Float]
+    private let engine = AVAudioEngine()
+    private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)
 
-    public func apply(_ state: SpeakerState) {}
+    init(output: Output, loop: [Float]) {
+        self.output = output
+        self.loop = loop
+        for (band, filter) in zip(Band.allCases, filters.bands) {
+            filter.filterType = .parametric
+            filter.frequency = Float(band.frequency)
+            filter.bandwidth = Self.widthInOctaves
+            filter.bypass = false
+        }
+        engine.attach(filters)
+    }
 
-    public func start() throws(SoundError) {}
+    public func apply(_ state: SpeakerState) {
+        for (band, filter) in zip(Band.allCases, filters.bands) {
+            filter.gain = Float(state.equalizer[band].decibels)
+        }
+    }
 
+    public func start() throws(SoundError) {
+        guard let format = Self.format else { throw .cannotStart(code: Int(kAudioFormatUnsupportedDataFormatError)) }
+        do {
+            // Before the mixer is touched, because the mixer would open the loudspeaker.
+            if output == .memory {
+                try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: Self.framesPerRender)
+            }
+            let source = loopSource(loop)
+            engine.attach(source)
+            engine.connect(source, to: filters, format: format)
+            engine.connect(filters, to: engine.mainMixerNode, format: format)
+            try engine.start()
+        } catch {
+            throw .cannotStart(code: (error as NSError).code)
+        }
+    }
+
+    /// The next samples, for an output in memory only.
     public func render(frames: Int) throws(SoundError) -> [Float] {
-        Array(repeating: 0, count: frames)
+        guard let format = Self.format,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: Self.framesPerRender)
+        else { throw .cannotRender(code: Int(kAudioFormatUnsupportedDataFormatError)) }
+        var samples: [Float] = []
+        while samples.count < frames {
+            let count = min(Self.framesPerRender, AVAudioFrameCount(frames - samples.count))
+            let status: AVAudioEngineManualRenderingStatus
+            do {
+                status = try engine.renderOffline(count, to: buffer)
+            } catch {
+                throw .cannotRender(code: (error as NSError).code)
+            }
+            guard status == .success else { throw .cannotRender(code: status.rawValue) }
+            samples += UnsafeBufferPointer(start: buffer.floatChannelData?[0], count: Int(buffer.frameLength))
+        }
+        return samples
     }
 }
