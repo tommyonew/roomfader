@@ -1,4 +1,7 @@
-LOCK := lockf -k -t 7200 $(HOME)/Projects/.heavy-job.lock
+# On the Mac where this was written, other projects build too, so the heavy commands take turns. Elsewhere there is
+# no such file, and nothing waits.
+TURNS := $(HOME)/Projects/.heavy-job.lock
+LOCK := $(if $(wildcard $(TURNS)),lockf -k -t 7200 $(TURNS))
 
 SIMULATOR := iPhone 17
 
