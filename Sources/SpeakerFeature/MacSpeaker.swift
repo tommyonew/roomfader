@@ -9,6 +9,8 @@ import SpeakerProtocol
 /// The speaker of this Mac: Bluetooth, sound and battery together.
 /// It has no state of its own. The only one is in `BluetoothSpeaker`, and the sound follows it.
 @MainActor @Observable public final class MacSpeaker {
+    nonisolated static let clock: any Clock<Duration> = ContinuousClock()
+
     public var state: SpeakerState { bluetooth.state }
     public var phoneCount: Int { bluetooth.phoneCount }
 
@@ -22,7 +24,7 @@ import SpeakerProtocol
 
     /// Makes the music, which takes a moment. So make one speaker, and keep it.
     public convenience init(name: String) {
-        self.init(name: name, bluetooth: BluetoothSpeaker(), sound: SpeakerSound(), clock: SuspendingClock())
+        self.init(name: name, bluetooth: BluetoothSpeaker(), sound: SpeakerSound(), clock: Self.clock)
     }
 
     init(name: String, bluetooth: BluetoothSpeaker, sound: SpeakerSound, clock: any Clock<Duration>) {
@@ -44,6 +46,10 @@ import SpeakerProtocol
     /// The speaker's own controls.
     public func apply(_ command: SpeakerCommand) {
         bluetooth.change { $0.apply(command) }
+    }
+
+    /// An empty speaker stays paused, so that charging makes no sound.
+    public func charge() {
     }
 
     private func startSound() {
