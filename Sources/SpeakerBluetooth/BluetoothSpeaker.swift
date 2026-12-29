@@ -22,7 +22,7 @@ import SpeakerProtocol
     public private(set) var advertising = Advertising.stopped
     /// Runs before each frame of a phone is applied, and not for a refused one. Report the sound until now here:
     /// the frame can be a pause. Change only the host that it gets.
-    @ObservationIgnored public var beforeEachFrame: (@MainActor (inout SpeakerHost<UUID>) -> Void)?
+    @ObservationIgnored public var beforeFrames: (@MainActor () -> Void)?
 
     private let radio: any PeripheralRadio
     private var host = SpeakerHost<UUID>()
@@ -110,7 +110,7 @@ import SpeakerProtocol
             // All are read once before, so that the hook doesn't run for a frame that is refused.
             for write in writes { _ = try CommandFrame(data: write.value) }
             for write in writes {
-                beforeEachFrame?(&next)
+                beforeFrames?()
                 try next.receive(write.value, from: write.phone)
             }
         } catch { return .requestNotSupported }

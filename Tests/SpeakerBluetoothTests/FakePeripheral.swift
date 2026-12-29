@@ -25,6 +25,9 @@ let blue = UUID()
     /// How many states still fit in the queue of the system.
     var room = Int.max
     private(set) var refusals = 0
+    /// What a phone finds. By the header, "powered off" only pauses the advertising, and the services stay.
+    /// Every state below that clears them.
+    private(set) var hasService = false
     private var calls: [Call] = []
     private var sent: [Sent] = []
     private var isOn = false
@@ -41,7 +44,10 @@ let blue = UUID()
     }
 
     func report(_ event: PeripheralEvent) {
-        if case .status(let status) = event { isOn = status == .ready }
+        if case .status(let status) = event {
+            isOn = status == .ready
+            if !isOn, status != .blocked(.off) { hasService = false }
+        }
         onEvent?(event)
     }
 
@@ -55,8 +61,16 @@ let blue = UUID()
     }
 
     func turnOn() { calls.append(.turnOn) }
-    func offerService() { note(.offerService) }
-    func withdraw() { note(.withdraw) }
+    func offerService() {
+        note(.offerService)
+        hasService = true
+    }
+
+    func withdraw() {
+        note(.withdraw)
+        hasService = false
+    }
+
     func advertise(as name: String) { note(.advertise(name)) }
 
     func send(_ state: Data, to phone: UUID) -> Bool {
