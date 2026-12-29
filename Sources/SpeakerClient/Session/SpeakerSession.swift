@@ -49,7 +49,7 @@ public final class SpeakerSession {
         case .idle, .lost:
             found = []
             lastContact = nil
-            goOn()
+            comeBack()
         case .searching, .connecting, .connected, .reconnecting, .blocked: break
         }
     }
@@ -78,7 +78,7 @@ public final class SpeakerSession {
     /// Starts the five tries from the beginning when the speaker is lost.
     public func tryAgain() {
         guard case .lost = state else { return }
-        goOn()
+        comeBack()
     }
 
     /// Without a connection the controls are locked, so a command is not kept for later.
@@ -87,8 +87,8 @@ public final class SpeakerSession {
         connection?.send(command)
     }
 
-    /// Goes back to the speaker of the last contact, or to the list when there was none yet.
-    private func goOn(attempt: Int = 1, after failure: ConnectionFailure? = nil) {
+    /// Returns to the speaker of the last contact, or to the list when there was none yet.
+    private func comeBack(attempt: Int = 1, after failure: ConnectionFailure? = nil) {
         if let bluetoothProblem { return state = .blocked(bluetoothProblem) }
         guard let (speaker, last) = lastContact else {
             state = .searching(found: found, failure: failure)
@@ -126,7 +126,7 @@ public final class SpeakerSession {
         case .ready:
             bluetoothProblem = nil
             guard case .blocked = state else { return }
-            goOn()
+            comeBack()
         }
     }
 
@@ -137,7 +137,7 @@ public final class SpeakerSession {
         case .searching, .connecting, .connected, .reconnecting, .blocked:
             stopEverything()
             found = []
-            goOn()
+            comeBack()
         }
     }
 
@@ -149,9 +149,9 @@ public final class SpeakerSession {
         case .ended(let failure):
             connection = nil
             if case .reconnecting(_, _, let attempt) = state {
-                goOn(attempt: attempt + 1)
+                comeBack(attempt: attempt + 1)
             } else {
-                goOn(after: failure)
+                comeBack(after: failure)
             }
         }
     }

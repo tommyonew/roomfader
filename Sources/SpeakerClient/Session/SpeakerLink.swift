@@ -17,13 +17,16 @@ public enum BluetoothProblem: Hashable, Sendable {
 public enum FinderEvent: Equatable, Sendable {
     /// All speakers that this search has found so far, in the order of the list.
     case found([NearbySpeaker])
+    /// Bluetooth can't be used. The session closes its link and stops the search by itself.
     case blocked(BluetoothProblem)
+    /// Bluetooth can be used, for the first time or again.
     case ready
 }
 
 /// Finds speakers and makes the links to them. This protocol and `SpeakerLink` hide the radio.
 @MainActor public protocol SpeakerFinder: AnyObject {
-    /// Set once by the session. Bluetooth is reported here at any time, also when nobody searches.
+    /// Set once by the session. A change of Bluetooth is reported at any time, also when nobody searches.
+    /// While the system doesn't know yet whether Bluetooth can be used, nothing is reported.
     var onEvent: (@MainActor (FinderEvent) -> Void)? { get set }
 
     /// If Bluetooth is not ready yet, the search begins when it is.
