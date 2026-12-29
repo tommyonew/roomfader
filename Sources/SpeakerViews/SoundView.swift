@@ -1,6 +1,11 @@
 import SpeakerProtocol
 import SwiftUI
 
+package extension SpeakerState {
+    /// Found by its gains, because the speaker doesn't know presets. Nil for a setting of the person's own.
+    var preset: Preset? { Preset(equalizer) }
+}
+
 /// The presets and the five bands.
 package struct SoundView: View {
     private let speaker: SpeakerState
@@ -28,7 +33,7 @@ package struct SoundView: View {
     }
 
     private func button(for preset: Preset) -> some View {
-        let isMarked = preset == Preset(speaker.equalizer)
+        let isMarked = preset == speaker.preset
         return Button { send(.setEqualizer(preset.equalizer)) } label: {
             Text(preset.name)
                 .font(.subheadline.weight(.medium))

@@ -33,8 +33,8 @@ final class MouseSlider: NSSlider {
         minValue = fader.range.lowerBound
         maxValue = fader.range.upperBound
         if #available(macOS 26, *), let middle = fader.middle { neutralValue = middle }
-        setAccessibilityLabel(fader.name)
-        setAccessibilityValueDescription(fader.spoken)
+        cell?.setAccessibilityLabel(fader.name)
+        cell?.setAccessibilityValueDescription(fader.spoken)
         guard fader.position != expected else { return }
         expected = nil
         doubleValue = fader.position
@@ -53,6 +53,8 @@ final class MouseSlider: NSSlider {
     }
 
     @objc func send() {
+        // Somebody else may have changed the value since the window was drawn.
+        if isHeld { window?.contentView?.layoutSubtreeIfNeeded() }
         guard let fader else { return }
         let value = fader.rounded(doubleValue)
         if isHeld {
@@ -66,16 +68,26 @@ final class MouseSlider: NSSlider {
         fader.move(value)
     }
 
-    /// By itself, VoiceOver moves a slider by a share of its range.
-    override func accessibilityPerformIncrement() -> Bool { move(by: fader?.step ?? 0) }
-    override func accessibilityPerformDecrement() -> Bool { move(by: -(fader?.step ?? 0)) }
+    override class var cellClass: AnyClass? {
+        get { SteppingCell.self }
+        set {}
+    }
 
-    private func move(by step: Double) -> Bool {
-        let next = min(max(doubleValue + step, minValue), maxValue)
+    /// One step of the fader, up or down.
+    func step(_ direction: Double) -> Bool {
+        // Somebody else may have changed the value since the window was drawn.
+        window?.contentView?.layoutSubtreeIfNeeded()
+        let next = min(max(doubleValue + direction * (fader?.step ?? 0), minValue), maxValue)
         guard isEnabled, next != doubleValue else { return false }
         doubleValue = next
         send()
         return true
     }
+}
+
+/// AppKit shows VoiceOver the cell and not the slider. By itself, the cell moves by a share of the range.
+private final class SteppingCell: NSSliderCell {
+    override func accessibilityPerformIncrement() -> Bool { (controlView as? MouseSlider)?.step(1) ?? false }
+    override func accessibilityPerformDecrement() -> Bool { (controlView as? MouseSlider)?.step(-1) ?? false }
 }
 #endif
