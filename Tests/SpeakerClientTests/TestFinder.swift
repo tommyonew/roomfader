@@ -8,6 +8,7 @@ import SpeakerProtocol
     private(set) var isSearching = false
     /// Every link that the session has asked for, the newest at the end.
     private(set) var links: [TestLink] = []
+    var linksEndAtOnce = false
 
     /// Without any link this is one that nobody uses, so that the test fails on its own expectation.
     var newestLink: TestLink { links.last ?? TestLink(speaker: kitchen) }
@@ -17,6 +18,7 @@ import SpeakerProtocol
 
     func link(to speaker: NearbySpeaker) -> any SpeakerLink {
         let link = TestLink(speaker: speaker)
+        if linksEndAtOnce { link.whenOpened = .ended }
         links.append(link)
         return link
     }
@@ -28,6 +30,10 @@ import SpeakerProtocol
     private(set) var timesOpened = 0
     private(set) var isClosed = false
     private(set) var written: [Data] = []
+    /// What the link reports before the call has returned. A radio can do that when it is already gone.
+    var whenOpened: LinkEvent?
+    var whenWritten: LinkEvent?
+    var whenClosed: LinkEvent?
     private var onEvent: (@MainActor (LinkEvent) -> Void)?
 
     init(speaker: NearbySpeaker) {
@@ -37,10 +43,20 @@ import SpeakerProtocol
     func open(onEvent: @escaping @MainActor (LinkEvent) -> Void) {
         timesOpened += 1
         self.onEvent = onEvent
+        if let whenOpened { report(whenOpened) }
     }
 
-    func write(_ command: Data) { written.append(command) }
-    func close() { isClosed = true }
+    func write(_ command: Data) {
+        written.append(command)
+        if let whenWritten { report(whenWritten) }
+    }
+
+    /// Reports only once, also when it is closed again.
+    func close() {
+        guard !isClosed else { return }
+        isClosed = true
+        if let whenClosed { report(whenClosed) }
+    }
 
     func report(_ event: LinkEvent) { onEvent?(event) }
     func report(state bytes: UInt8...) { report(.state(Data(bytes))) }
