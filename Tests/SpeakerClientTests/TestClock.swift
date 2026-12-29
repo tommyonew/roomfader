@@ -4,8 +4,10 @@ import Testing
 
 /// A clock that stands still until a test moves it.
 ///
-/// Everything here, in the session and in the simulated speaker runs on the main actor, and the main actor
-/// works through its jobs in their order. So a fixed number of turns is enough on a busy Mac too.
+/// The session and the simulated speaker run on the main actor, and it works through its jobs in their order.
+/// But a task that falls asleep or wakes up visits another thread on the way, because `Clock.sleep` belongs to
+/// no actor. So a turn lets the other threads work too. With turns of the main actor only, about one of 3000
+/// random runs went on too early.
 final class TestClock: Clock {
     struct Instant: InstantProtocol {
         var time = Duration.zero
@@ -70,8 +72,13 @@ final class TestClock: Clock {
 
     /// A woken task needs one turn, and the timers that it starts need a second one to fall asleep.
     @MainActor func letTasksRun() async {
-        for _ in 0..<4 { await Task.yield() }
+        for _ in 0..<4 {
+            await Self.letOtherThreadsWork()
+            await Task.yield()
+        }
     }
+
+    @concurrent private nonisolated static func letOtherThreadsWork() async { await Task.yield() }
 
     @MainActor func sleep(until deadline: Instant, tolerance: Duration?) async throws {
         let id = state.withLock { state in
