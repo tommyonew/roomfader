@@ -61,6 +61,13 @@ final class TestClock: Clock {
         state.withLock { $0.now = $0.now.advanced(by: duration) }
     }
 
+    /// Wakes everyone who is due, but gives nobody a turn. So something can happen between the end of a sleep
+    /// and the work after it, and a cancel comes too late for the sleep.
+    func wake(after duration: Duration) {
+        jump(by: duration)
+        while let sleeper = state.withLock({ $0.wakeNext(until: $0.now) }) { sleeper.continuation.resume() }
+    }
+
     /// A woken task needs one turn, and the timers that it starts need a second one to fall asleep.
     @MainActor func letTasksRun() async {
         for _ in 0..<4 { await Task.yield() }

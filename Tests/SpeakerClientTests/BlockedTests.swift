@@ -110,6 +110,16 @@ import Testing
         #expect(session.state == .searching(found: [], failure: nil))
     }
 
+    @Test func aSearchWhileBlockedKeepsTheSpeakerToComeBackTo() {
+        _ = connect()
+        finder.onEvent?(.blocked(.off))
+        session.startSearch()
+        #expect(session.state == .blocked(.off))
+        #expect(!finder.isSearching)
+        finder.onEvent?(.ready)
+        #expect(session.state == reconnecting(1))
+    }
+
     @Test func aLostSpeakerStaysLostUntilThePersonTriesAgain() async {
         connect().report(.ended)
         for wait in [500, 1000, 2000, 4000, 8000] {

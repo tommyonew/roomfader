@@ -95,6 +95,12 @@ import Testing
         #expect(finder.links.count == 2)
     }
 
+    @Test func theReasonOfAFailureStaysWhenTheListChanges() {
+        tapOnKitchen().report(.ended)
+        finder.onEvent?(.found([kitchen, bath]))
+        #expect(session.state == .searching(found: [kitchen, bath], failure: .linkEnded))
+    }
+
     @Test(arguments: [
         [], [1, 0, 0, 30, 100, 0, 0, 0, 0], [2, 0, 0, 30, 100, 0, 0, 0, 0, 0], [1, 0, 0, 101, 100, 0, 0, 0, 0, 0],
     ] as [[UInt8]])

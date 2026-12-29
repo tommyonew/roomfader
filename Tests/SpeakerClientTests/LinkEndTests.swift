@@ -83,6 +83,49 @@ import Testing
         #expect(session.state == .connected(to: kitchen, showing: speakerState(volume: 70)))
     }
 
+    @Test func aCommandAfterAGoodbyeDoesNotReachTheClosedLink() async {
+        let link = connect()
+        session.disconnect()
+        session.send(.setVolume(Volume(percent: 100)))
+        #expect(link.written.isEmpty)
+        await clock.advance(by: .seconds(60))
+        #expect(session.state == .idle)
+        #expect(finder.links.count == 1)
+    }
+
+    /// Nothing was under way when the link dropped, so nothing holds a new command back.
+    @Test func aCommandWhileReconnectingDoesNotReachTheDeadLink() async {
+        let link = connect()
+        link.report(.ended)
+        session.send(.setVolume(Volume(percent: 100)))
+        #expect(link.written.isEmpty)
+        await clock.advance(by: .seconds(5))
+        #expect(session.state == reconnecting)
+        #expect(finder.links.count == 2)
+    }
+
+    @Test func aStateThatAnswersTwoCommandsEndsTheWaitForBoth() async {
+        let link = connect()
+        session.send(.setVolume(Volume(percent: 70)))
+        link.report(.writeConfirmed)
+        session.send(.setPlaying(true))
+        link.report(.writeConfirmed)
+        link.report(state: 1, 2, 1, 70, 100, 0, 0, 0, 0, 0)
+        await clock.advance(by: .seconds(60))
+        #expect(session.state == .connected(to: kitchen, showing: speakerState(volume: 70, isPlaying: true)))
+        #expect(!link.isClosed)
+    }
+
+    @Test func aFirstStateThatComesJustAfterTheLimitWokeStillCounts() async {
+        session.connect(to: kitchen)
+        await clock.letTasksRun()
+        clock.wake(after: .seconds(8))
+        finder.newestLink.report(state: 1, 0, 0, 30, 100, 0, 0, 0, 0, 0)
+        await clock.letTasksRun()
+        #expect(session.state == .connected(to: kitchen, showing: speakerState(volume: 30)))
+        #expect(!finder.newestLink.isClosed)
+    }
+
     @Test(arguments: ["connecting", "connected", "waiting"])
     func noTimerIsLeftAfterAGoodbye(moment: String) async {
         switch moment {
