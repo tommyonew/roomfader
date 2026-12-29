@@ -53,7 +53,8 @@ Write `passed`, or what happened instead. Write `not done` if you left one out.
 | 2 | **Connect.** Tap the Mac, and not the simulated speaker. | "Connected" within 8 seconds. Volume, battery and bands are those of the Mac. The Mac says "1 phone connected". | |
 | 3 | **Each control.** On the iPhone: play, volume, each of the five bands, each preset, pause. | The Mac shows the same values, and the sound follows. | |
 | 4 | **A fast drag.** Drag the volume quickly up and down for ten seconds, then let go. | The slider never jumps back. In the end, iPhone and Mac show the same number. | |
-| 5 | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | |
+| 5a | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | |
+| 5b | **The same the other way round.** Hold the volume on the Mac with the mouse at about 80 for a few seconds. Set 10 on the iPhone. Move the mouse on, then let go. | The knob on the Mac goes to 10 and stays there. It gets no louder. | |
 | 6 | **Walk away and back.** While you drag, walk away until the controls are locked. Somebody reads the volume on the Mac now. Come back within 20 seconds. | The app says which try it is. Then "Connected" by itself. The volume on the Mac is still the one that was read. | |
 | 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | |
 | 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | |
@@ -99,3 +100,4 @@ No test can answer them. Write down what happens, also when it is fine.
 - VoiceOver on the Mac: does it say the new value after each step?
 - Do the numbers on the iPhone and on the Mac agree for the volume, each band and the battery?
 - Is the filled part of each slider of the Mac green, and do its keys work?
+- Close the window of the Mac app during music. Does the music fade out without a click?
