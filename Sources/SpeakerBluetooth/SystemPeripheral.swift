@@ -55,10 +55,12 @@ extension SystemPeripheral: @MainActor CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_: CBPeripheralManager, didAdd _: CBService, error: (any Error)?) {
+        logError(error, in: "didAddService")
         onEvent?(.serviceAdded(error))
     }
 
     func peripheralManagerDidStartAdvertising(_: CBPeripheralManager, error: (any Error)?) {
+        logError(error, in: "didStartAdvertising")
         onEvent?(.advertisingStarted(error))
     }
 

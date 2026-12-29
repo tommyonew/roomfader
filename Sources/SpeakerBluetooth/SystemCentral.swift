@@ -70,34 +70,41 @@ extension SystemCentral: @MainActor CBCentralManagerDelegate {
     }
 
     func centralManager(_: CBCentralManager, didFailToConnect speaker: CBPeripheral, error: (any Error)?) {
+        logError(error, in: "didFailToConnect")
         onEvent?(.goodbye(speaker.identifier))
     }
 
     func centralManager(_: CBCentralManager, didDisconnectPeripheral speaker: CBPeripheral, error: (any Error)?) {
+        logError(error, in: "didDisconnect")
         onEvent?(.goodbye(speaker.identifier))
     }
 }
 
 extension SystemCentral: @MainActor CBPeripheralDelegate {
     func peripheral(_ speaker: CBPeripheral, didDiscoverServices error: (any Error)?) {
+        logError(error, in: "didDiscoverServices")
         report(.services(error == nil ? speaker.services?.map(\.uuid) ?? [] : []), from: speaker)
     }
 
     func peripheral(_ speaker: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: (any Error)?) {
+        logError(error, in: "didDiscoverCharacteristics")
         report(.characteristics(error == nil ? service.characteristics?.map(\.uuid) ?? [] : []), from: speaker)
     }
 
     func peripheral(
         _ speaker: CBPeripheral, didUpdateNotificationStateFor state: CBCharacteristic, error: (any Error)?
     ) {
+        logError(error, in: "didUpdateNotificationState")
         report(.subscribed(error == nil && state.isNotifying), from: speaker)
     }
 
     func peripheral(_ speaker: CBPeripheral, didUpdateValueFor state: CBCharacteristic, error: (any Error)?) {
+        logError(error, in: "didUpdateValue")
         report(.value(error == nil ? state.value : nil), from: speaker)
     }
 
     func peripheral(_ speaker: CBPeripheral, didWriteValueFor command: CBCharacteristic, error: (any Error)?) {
+        logError(error, in: "didWriteValue")
         report(.written(error), from: speaker)
     }
 
