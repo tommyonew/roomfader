@@ -11,9 +11,14 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
 
     public init() {}
 
-    public mutating func subscribe(_ phone: Phone) {}
+    /// A phone counts from 1 on every connection, so its old number could answer a new command.
+    public mutating func subscribe(_ phone: Phone) {
+        acknowledged[phone] = nil
+    }
 
-    public mutating func unsubscribe(_ phone: Phone) {}
+    public mutating func unsubscribe(_ phone: Phone) {
+        acknowledged[phone] = nil
+    }
 
     /// Applies the frame of a command, or refuses it and changes nothing.
     public mutating func receive(_ data: Data, from phone: Phone) throws(FrameError) {
