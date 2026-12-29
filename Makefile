@@ -2,13 +2,14 @@ LOCK := lockf -k -t 7200 $(HOME)/Projects/.heavy-job.lock
 
 SIMULATOR := iPhone 17
 
-.PHONY: help next test app speaker verify
+.PHONY: help next test app speaker pictures verify
 
 help:
 	@echo "make next     the slices that are ready to build"
 	@echo "make test     package tests, no simulator"
 	@echo "make app      the phone app and its interface tests, on one simulator"
 	@echo "make speaker  builds the Mac app, and doesn't start it"
+	@echo "make pictures the window of the Mac app as files in build/pictures, without starting it"
 	@echo "make verify   everything that exists so far"
 
 next:
@@ -34,5 +35,8 @@ speaker:
 	@cd Apps/Speaker && xcodegen generate --quiet
 	@$(LOCK) xcodebuild build -quiet -project Apps/Speaker/RoomfaderSpeaker.xcodeproj -scheme RoomfaderSpeaker \
 		-destination "platform=macOS,arch=$(shell uname -m)" -derivedDataPath build/DerivedData
+
+pictures:
+	@PICTURES=build/pictures $(LOCK) swift test --filter PictureTests
 
 verify: test app speaker
