@@ -9,7 +9,7 @@ import SpeakerSimulator
 ///     -bluetoothProblem off       also notAllowed and notSupported
 ///     -speakerName "A long name"  the simulated speaker has this name
 ///     -clockSpeed 4               the waits of the session take a quarter of their time
-///     -timeCommands 200           after connecting, sends so many commands and saves how long each one took
+///     -timeCommands 200           after connecting, sends so many commands and saves how long each took
 @MainActor struct LaunchArguments {
     /// A test gives its own.
     var values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -19,7 +19,9 @@ import SpeakerSimulator
         return speed > 1 ? FastClock(speed: speed) : ContinuousClock()
     }
 
-    var commandsToTime: Int? { (values["timeCommands"] as? String).flatMap(Int.init) }
+    var commandsToTime: Int? {
+        (values["timeCommands"] as? String).flatMap(Int.init)
+    }
 
     func rename(_ finder: SimulatedFinder) -> any SpeakerFinder {
         (values["speakerName"] as? String).map { RenamingFinder(finder, name: $0) } ?? finder

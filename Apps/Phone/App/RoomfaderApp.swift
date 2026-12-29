@@ -14,11 +14,13 @@ import SwiftUI
         let finder = makeFinder(with: speaker)
         let timing = arguments.commandsToTime.map { count in
             let start = ContinuousClock.now
+            print("Will time \(count) commands on the next connection")
             return CommandTiming(count: count) { ContinuousClock.now - start }
         }
         let renamed = arguments.rename(finder)
         let session = SpeakerSession(
-            finder: timing.map { TimedFinder(renamed, timing: $0) } ?? renamed, clock: arguments.clock
+            finder: timing.map { TimedFinder(renamed, timing: $0, simulated: speaker.nearby.id) } ?? renamed,
+            clock: arguments.clock
         )
         timing?.send = { [weak session] in session?.send($0) }
         timing?.report = save
