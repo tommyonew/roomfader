@@ -4,7 +4,7 @@ import SpeakerProtocol
 public struct CommandQueue: Sendable {
     /// One less than there are numbers. A state can still name every unanswered command and the last
     /// answered one, so a new command must not get any of these numbers.
-    private static let openLimit = 254
+    private static let unansweredLimit = 254
 
     private var lastState: SpeakerState
     private var unanswered: [CommandFrame] = []
@@ -29,6 +29,7 @@ public struct CommandQueue: Sendable {
     }
 
     /// Puts a command at the end of the line, or in the place of a waiting one for the same control.
+    /// All bands at once replace each single one that waits, because they set it too.
     public mutating func add(_ command: SpeakerCommand) {
         if command.control == .allBands {
             waiting.removeAll { $0.control.isOneBand }
@@ -42,7 +43,7 @@ public struct CommandQueue: Sendable {
 
     /// The next command to write, or nil while a write is under way, nothing waits or no number is free.
     public mutating func takeNext() -> CommandFrame? {
-        guard numberBeingWritten == nil, !waiting.isEmpty, unanswered.count < Self.openLimit else { return nil }
+        guard numberBeingWritten == nil, !waiting.isEmpty, unanswered.count < Self.unansweredLimit else { return nil }
         let frame = CommandFrame(number: nextNumber, command: waiting.removeFirst())
         unanswered.append(frame)
         numberBeingWritten = nextNumber
