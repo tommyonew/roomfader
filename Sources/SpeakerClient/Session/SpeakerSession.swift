@@ -85,7 +85,11 @@ public final class SpeakerSession {
         finder.startSearch()
     }
 
-    public func send(_ command: SpeakerCommand) {}
+    /// Without a connection the controls are locked, so a command is not kept for later.
+    public func send(_ command: SpeakerCommand) {
+        guard case .connected = state else { return }
+        connection?.send(command)
+    }
 
     /// Goes back to the list when there is no speaker yet to come back to.
     private func reconnect(attempt: Int, after failure: ConnectionFailure? = nil) {
@@ -118,8 +122,8 @@ public final class SpeakerSession {
 
     private func receive(_ report: Connection.Report, from speaker: NearbySpeaker) {
         switch report {
-        case .shows(let shown):
-            lastContact = (speaker, shown)
+        case .shows(let shown, let received):
+            lastContact = (speaker, received)
             state = .connected(to: speaker, showing: shown)
         case .ended(let failure):
             connection = nil
