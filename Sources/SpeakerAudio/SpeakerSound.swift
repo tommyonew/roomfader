@@ -23,6 +23,7 @@ public enum SoundError: Error, Equatable {
     private let loop: [Float]
     private let engine = AVAudioEngine()
     private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)
+    private let playback = Playback()
 
     init(output: Output, loop: [Float]) {
         self.output = output
@@ -40,6 +41,8 @@ public enum SoundError: Error, Equatable {
         for (band, filter) in zip(Band.allCases, filters.bands) {
             filter.gain = Float(state.equalizer[band].decibels)
         }
+        let share = Float(state.volume.percent) / 100
+        playback.loudness.store(state.isPlaying ? share * share : 0, ordering: .relaxed)
     }
 
     public func start() throws(SoundError) {
@@ -49,7 +52,7 @@ public enum SoundError: Error, Equatable {
             if output == .memory {
                 try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: Self.framesPerRender)
             }
-            let source = loopSource(loop)
+            let source = loopSource(loop, following: playback)
             engine.attach(source)
             engine.connect(source, to: filters, format: format)
             engine.connect(filters, to: engine.mainMixerNode, format: format)
