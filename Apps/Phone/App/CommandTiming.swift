@@ -38,7 +38,7 @@ import SpeakerProtocol
     func heard(_ state: Data, passOn: () -> Void = {}) {
         let time = now()
         let frame = try? StateFrame(data: state)
-        if let written, written.number == frame?.acknowledged {
+        if phase == .running, let written, written.number == frame?.acknowledged {
             times.append(time - written.at)
             self.written = nil
             isWaiting = false

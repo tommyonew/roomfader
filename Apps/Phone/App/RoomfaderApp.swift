@@ -14,7 +14,7 @@ import SwiftUI
         let finder = makeFinder(with: speaker)
         let timing = arguments.commandsToTime.map { count in
             let start = ContinuousClock.now
-            print("Will time \(count) commands on the next connection")
+            say("Will time \(count) commands on the next connection")
             return CommandTiming(count: count) { ContinuousClock.now - start }
         }
         let renamed = arguments.rename(finder)
@@ -44,10 +44,16 @@ import SwiftUI
 
 /// Into the console, and into a file that `xcrun devicectl device copy from` can fetch.
 @MainActor private func save(_ report: String) {
-    print(report)
+    say(report)
     do {
         try Data(report.utf8).write(to: .documentsDirectory.appending(path: "command-times.txt"))
     } catch {
-        print("The times are only here, because the file can't be written: \(error)")
+        say("The times are only here, because the file can't be written: \(error)")
     }
+}
+
+/// At once, also when the console is a pipe. Otherwise the text waits until there is more of it.
+private func say(_ text: String) {
+    print(text)
+    fflush(nil)
 }

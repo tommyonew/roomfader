@@ -13,30 +13,35 @@ The iOS Simulator has no Bluetooth, and a simulated speaker proves nothing about
 
 **The Mac**
 
-1. In the folder of the project: `make speaker`.
+This needs Xcode and XcodeGen (`xcodegen --version`). Each command below starts in the folder of the project.
+
+1. `make speaker`.
 2. Open `build/DerivedData/Build/Products/Debug/Roomfader Speaker.app`, and allow Bluetooth when it asks.
 3. Choose a volume of the Mac that is comfortable. The speaker starts at 30 percent.
 
 **The iPhone, only the first time**
 
 1. In Xcode, under Settings, Accounts: sign in with an Apple account. A free one is enough.
-2. Write a file `Apps/Phone/Local.xcconfig` with your team and a prefix of your own. Git ignores it.
+2. `(cd Apps/Phone && xcodegen generate)`, then open `Apps/Phone/Roomfader.xcodeproj`.
+3. Choose the project, the target `Roomfader`, "Signing & Capabilities", and your team. Xcode writes the id of the team into the project: `grep -m 1 DEVELOPMENT_TEAM Apps/Phone/Roomfader.xcodeproj/project.pbxproj` shows it.
+4. Write a file `Apps/Phone/Local.xcconfig` with this id and a prefix of your own. Git ignores it.
 
    ```text
    DEVELOPMENT_TEAM = ABCDE12345
    BUNDLE_ID_PREFIX = com.yourname
    ```
 
-3. `cd Apps/Phone && xcodegen generate`, then open `Roomfader.xcodeproj`.
-4. Connect the iPhone with a cable, unlock it and trust the Mac.
-5. On the iPhone, under Settings, Privacy & Security: turn on Developer Mode. The iPhone starts again.
-6. In Xcode, choose the iPhone and press Run. If the iPhone refuses to open the app, trust your account there under Settings, General, VPN & Device Management.
+5. Close the project, `(cd Apps/Phone && xcodegen generate)` again, and open it. Now each new project has your team.
+6. Connect the iPhone with a cable, unlock it and trust the Mac.
+7. On the iPhone, under Settings, Privacy & Security: turn on Developer Mode. The iPhone starts again.
+8. In Xcode, choose the iPhone and press Run. If the iPhone refuses to open the app, trust your account there under Settings, General, VPN & Device Management.
+9. Press Stop in Xcode, and unplug the cable. From now on, open the app by its icon.
 
 With a free account, the app stops opening after seven days. Then press Run again.
 
 **The iPhone, each time**
 
-- Under Settings, Display & Brightness, Auto-Lock: choose Never, and change it back after the check. The app doesn't work in the background, so a locked screen ends the link.
+- Under Settings, Display & Brightness, Auto-Lock: choose Never, and change it back after the check. In Low Power Mode it stays at 30 seconds, so turn that off. The app doesn't work in the background, so a locked screen ends the link.
 
 ## Checks
 
@@ -51,9 +56,9 @@ Write `passed`, or what happened instead. Write `not done` if you left one out.
 | 5 | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | |
 | 6 | **Walk away and back.** While you drag, walk away until the controls are locked. Somebody reads the volume on the Mac now. Come back within 20 seconds. | The app says which try it is. Then "Connected" by itself. The volume on the Mac is still the one that was read. | |
 | 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | |
-| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Then on again. | The iPhone says "Bluetooth is off". After that it connects by itself. | |
-| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | |
-| 9 | **A second phone.** Connect another iPhone, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | |
+| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | |
+| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. A wireless mouse or keyboard stops working too, so have another way to turn it on. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | |
+| 9 | **A second phone.** Install the app on another iPhone, connect it too, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | |
 | 10 | **200 timed commands**, see below. | The first line of the file says "Speaker over Bluetooth: 200 of 200 commands answered". The numbers count as they are. | |
 
 ## The timed commands
@@ -67,7 +72,7 @@ xcrun devicectl device process launch --console --terminate-existing \
   --device <id> <name of the app> -- -timeCommands 200
 ```
 
-1. The Terminal says "Will time 200 commands on the next connection". If it doesn't, the measurement is not on.
+1. The Terminal says "Will time 200 commands on the next connection". If it doesn't, the measurement is not on. Then try the command without the `--` in front of `-timeCommands`.
 2. On the iPhone, tap "Find speakers" and the Mac.
 3. Wait until the Terminal shows the numbers, then press Control-C.
 4. Fetch the file. It stays in the project, whatever the numbers are.
@@ -76,10 +81,10 @@ xcrun devicectl device process launch --console --terminate-existing \
 mkdir -p docs/results
 xcrun devicectl device copy from --device <id> \
   --domain-type appDataContainer --domain-identifier <name of the app> \
-  --source Documents/command-times.txt --destination docs/results/command-times.txt
+  --source Documents/command-times.txt --destination docs/results/command-times-1.txt
 ```
 
-If the link ends in between, the measurement is over, and the file says how many commands were answered. Keep that file too, and measure again.
+If the link ends in between, the measurement is over, and the file says how many commands were answered. Keep that file too, and measure again. The next file is `command-times-2.txt`, because the app writes over its own.
 
 ## Look at these too
 
