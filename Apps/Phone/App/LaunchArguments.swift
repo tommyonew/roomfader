@@ -14,8 +14,8 @@ import SpeakerSimulator
     var values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
 
     var clock: any Clock<Duration> {
-        guard let speed = (values["clockSpeed"] as? String).flatMap(Int.init) else { return ContinuousClock() }
-        return FastClock(speed: speed)
+        let speed = (values["clockSpeed"] as? String).flatMap(Int.init) ?? 1
+        return speed > 1 ? FastClock(speed: speed) : ContinuousClock()
     }
 
     func rename(_ finder: SimulatedFinder) -> any SpeakerFinder {
@@ -24,7 +24,7 @@ import SpeakerSimulator
 
     /// The session must be there already, because it listens to the finder.
     func apply(to speaker: SimulatedSpeaker, and finder: SimulatedFinder) {
-        if values["speakerSilent"] != nil { speaker.isInReach = false }
+        if values["speakerSilent"] as? String == "YES" { speaker.isInReach = false }
         if let seconds = (values["speakerAway"] as? String).flatMap(Double.init) {
             speaker.faults = [.linkDrops]
             Task { await stayAway(speaker, for: .seconds(seconds)) }

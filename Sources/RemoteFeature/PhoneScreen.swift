@@ -26,6 +26,8 @@ public struct PhoneScreen: View {
             }
         }
         .tint(Paint.accent)
+        // Otherwise VoiceOver stays silent when a screen replaces another by itself, as after a failed connection.
+        .onChange(of: screen.id) { AccessibilityNotification.ScreenChanged().post() }
     }
 
     private func perform(_ action: Action) {

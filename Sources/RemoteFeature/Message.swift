@@ -31,7 +31,7 @@ extension Message {
     static func connecting(to name: String) -> Message {
         Message(
             symbol: "hifispeaker", title: "Connecting to \(name)",
-            text: "This takes a few seconds at most.", isBusy: true, actions: [.cancel]
+            text: "This takes a few seconds.", isBusy: true, actions: [.cancel]
         )
     }
 

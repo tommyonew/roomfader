@@ -17,11 +17,13 @@ test:
 	@python3 scripts/test_next.py
 	@$(LOCK) swift test
 
-# One lock for the whole run. The simulator is shut down at the end, also after a failure.
+# One lock for the whole run. The simulator is shut down at the end, also after a failure,
+# but not when it was running before: then somebody else is using it.
 app:
 	@cd Apps/Phone && xcodegen generate --quiet
 	@rm -rf build/Phone.xcresult
-	@$(LOCK) bash -c 'trap "xcrun simctl shutdown \"$(SIMULATOR)\" 2>/dev/null" EXIT; \
+	@$(LOCK) bash -c 'xcrun simctl list devices booted | grep -qF "$(SIMULATOR) (" || \
+		trap "xcrun simctl shutdown \"$(SIMULATOR)\" 2>/dev/null" EXIT; \
 		xcodebuild test -project Apps/Phone/Roomfader.xcodeproj -scheme Roomfader \
 		-destination "platform=iOS Simulator,name=$(SIMULATOR)" -parallel-testing-enabled NO \
 		-derivedDataPath build/DerivedData -resultBundlePath build/Phone.xcresult'

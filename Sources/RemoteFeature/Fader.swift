@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A slider that shows only what it is given, and passes on each new position.
+/// A slider that shows only what it is given, and asks for each new position.
 struct Fader: View {
     let name: String
     let spoken: String
@@ -10,14 +10,15 @@ struct Fader: View {
     let step: Double
     /// Where the coloured part of the track begins, if not at the left end.
     var middle: Double?
-    let move: (Double) -> Void
+    /// Asks for a position, and returns it rounded, as the session is going to show it.
+    let ask: (Double) -> Double
 
     var body: some View {
         #if os(iOS)
         TallSlider(fader: self).frame(height: 44)
         #else
         // Only for the package tests, which run on a Mac.
-        Slider(value: Binding(get: { position }, set: { move($0) }), in: range) { Text(name) }
+        Slider(value: Binding(get: { position }, set: { _ = ask($0) }), in: range) { Text(name) }
         #endif
     }
 }
@@ -27,12 +28,6 @@ struct Fader: View {
 /// takes no touches beside that, and can't be made higher. UISlider takes touches on its whole frame.
 private struct TallSlider: UIViewRepresentable {
     let fader: Fader
-
-    @MainActor final class Coordinator {
-        var move: (Double) -> Void = { _ in }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> SteppingSlider {
         let slider = SteppingSlider()
@@ -44,22 +39,17 @@ private struct TallSlider: UIViewRepresentable {
             let share = (middle - fader.range.lowerBound) / (fader.range.upperBound - fader.range.lowerBound)
             slider.trackConfiguration = .init(allowsTickValuesOnly: false, neutralValue: Float(share), ticks: [])
         }
-        let coordinator = context.coordinator
-        slider.addAction(UIAction { action in
-            (action.sender as? UISlider).map { coordinator.move(Double($0.value)) }
-        }, for: .valueChanged)
-        for (events, isHeld) in [
-            (.touchDown, true), ([.touchUpInside, .touchUpOutside, .touchCancel], false),
-        ] as [(UIControl.Event, Bool)] {
-            slider.addAction(UIAction { ($0.sender as? SteppingSlider)?.isHeld = isHeld }, for: events)
-        }
+        let begin: UIControl.Event = [.touchDown, .touchDownRepeat]
+        let end: UIControl.Event = [.touchUpInside, .touchUpOutside, .touchCancel]
+        slider.addAction(UIAction { ($0.sender as? SteppingSlider)?.beginDrag() }, for: begin)
+        slider.addAction(UIAction { ($0.sender as? SteppingSlider)?.drag() }, for: .valueChanged)
+        slider.addAction(UIAction { ($0.sender as? SteppingSlider)?.endDrag() }, for: end)
         return slider
     }
 
     func updateUIView(_ slider: SteppingSlider, context: Context) {
-        context.coordinator.move = fader.move
-        slider.sessionValue = Float(fader.position)
-        slider.isEnabled = context.environment.isEnabled
+        slider.ask = fader.ask
+        slider.show(fader.position, isEnabled: context.environment.isEnabled)
         slider.minimumTrackTintColor = UIColor(Color(Paint.accent.resolve(in: context.environment)))
         slider.accessibilityLabel = fader.name
         slider.accessibilityValue = fader.spoken
@@ -70,25 +60,53 @@ private struct TallSlider: UIViewRepresentable {
     }
 }
 
-/// By itself, a swipe of VoiceOver moves a slider by a tenth of its range. That is 2.4 decibels.
+/// A value of the finger counts only during its drag. The drag is over when the finger leaves, when the slider is
+/// locked or disappears, or when the session shows a value that this finger didn't ask for. Otherwise a finger that
+/// only rests there could send an old, louder value.
 private final class SteppingSlider: UISlider {
+    /// By itself, a swipe of VoiceOver moves a slider by a tenth of its range. That is 2.4 decibels.
     var step: Float = 0
-    var sessionValue: Float = 0 { didSet { follow() } }
-    /// The session rounds. So while a finger holds the knob, it would jump from step to step.
-    var isHeld = false { didSet { follow() } }
+    var ask: (Double) -> Double = { $0 }
+    private var shown = 0.0
+    /// What the finger asked for last, or nil when there is no drag.
+    private var asked: Double?
 
-    private func follow() {
-        if !isHeld { value = sessionValue }
+    /// During a drag, the knob stays under the finger. With the rounded values, it would jump from step to step.
+    func show(_ position: Double, isEnabled: Bool) {
+        self.isEnabled = isEnabled
+        shown = position
+        if !isEnabled || asked != position { endDrag() }
+    }
+
+    func beginDrag() {
+        asked = isEnabled ? shown : nil
+    }
+
+    /// UIKit goes on moving the knob when the drag is over and the finger is still there.
+    func drag() {
+        if asked != nil { asked = ask(Double(value)) } else { endDrag() }
+    }
+
+    func endDrag() {
+        asked = nil
+        value = Float(shown)
+    }
+
+    /// A message can replace the remote at once, and then the slider is never locked.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { endDrag() }
     }
 
     override func accessibilityIncrement() { move(by: step) }
     override func accessibilityDecrement() { move(by: -step) }
 
+    /// Without a touch, so without a drag.
     private func move(by step: Float) {
         guard isEnabled else { return }
         let before = value
         value += step
-        if value != before { sendActions(for: .valueChanged) }
+        if value != before { _ = ask(Double(value)) }
     }
 }
 #endif

@@ -68,6 +68,10 @@ struct SoundView: View {
         let gain = remote.speaker.equalizer[band]
         return Fader(
             name: band.name, spoken: gain.spoken, position: gain.decibels, range: -12...12, step: 1, middle: 0
-        ) { send(.setGain(band, Gain(decibels: $0))) }
+        ) {
+            let new = Gain(decibels: $0)
+            send(.setGain(band, new))
+            return new.decibels
+        }
     }
 }
