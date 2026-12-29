@@ -55,16 +55,19 @@ import SpeakerClient
         case .heard(let id, let advertisedName, let cachedName):
             if let advertisedName { advertisedNames[id] = advertisedName }
             list(NearbySpeaker(id: id, name: advertisedNames[id] ?? cachedName ?? "Speaker"))
-        case .connected(let id):
-            let link = lines[id]?.connected()
-            link?.findService()
-        case .goodbye(let id):
-            switch lines[id]?.goodbye() {
-            case .connect: radio.connect(id)
-            case .end(let link): link.end()
-            case nil: break
-            }
+        case .connected(let id): take(lines[id]?.connected(), to: id)
+        case .goodbye(let id): take(lines[id]?.goodbye(), to: id)
         case .news(let news, let id): lines[id]?.connectedLink?.receive(news)
+        }
+    }
+
+    private func take(_ step: SpeakerLine<BluetoothLink>.Step?, to speaker: UUID) {
+        switch step {
+        case .connect: radio.connect(speaker)
+        case .cancel: radio.cancel(speaker)
+        case .begin(let link): link.findService()
+        case .end(let link): link.end()
+        case nil: break
         }
     }
 

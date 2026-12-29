@@ -5,8 +5,9 @@
 /// goodbye, `didDisconnectPeripheral`. They don't promise a goodbye for an attempt that never connected.
 struct SpeakerLine<Link: Equatable> {
     enum Step: Equatable {
-        case connect
-        case end(Link)
+        case connect, cancel
+        /// The link is connected now, or it is over.
+        case begin(Link), end(Link)
     }
 
     private enum Stage {
@@ -52,13 +53,13 @@ struct SpeakerLine<Link: Equatable> {
         }
     }
 
-    /// The link that is connected now. A cancelled attempt can still go through, but it belongs to nobody.
-    mutating func connected() -> Link? {
+    /// A cancelled attempt can still go through, but it belongs to nobody.
+    mutating func connected() -> Step? {
         guard case .connecting(let link) = stage else { return nil }
         stage = .connected(link)
         // The callbacks keep their order, so nothing old can come any more.
         lateGoodbyes = 0
-        return link
+        return .begin(link)
     }
 
     /// A connection is over, or an attempt has failed. While an old goodbye can still come, a failure of the new
