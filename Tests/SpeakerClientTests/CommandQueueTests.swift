@@ -5,9 +5,7 @@ import Testing
 private let quiet = SpeakerState(volume: Volume(percent: 30), equalizer: .flat, isPlaying: false, battery: Battery(percent: 100))
 
 private func volume(_ percent: Int) -> SpeakerCommand { .setVolume(Volume(percent: percent)) }
-
 private func gain(_ band: Band, _ decibels: Double) -> SpeakerCommand { .setGain(band, Gain(decibels: decibels)) }
-
 private func preset(_ preset: Preset) -> SpeakerCommand { .setEqualizer(preset.equalizer) }
 
 private func frame(_ number: UInt8, _ command: SpeakerCommand) throws -> CommandFrame {
@@ -135,6 +133,15 @@ private func writeAll(_ queue: inout CommandQueue) -> [SpeakerCommand] {
         let queue = CommandQueue(firstState: quiet)
         #expect(queue.shown == quiet)
         #expect(queue.oldestInFlight == nil)
+    }
+
+    /// The speaker's own knob went to 25 after both commands. Only the waiting line makes room for a preset.
+    @Test func aPresetLeavesUnansweredCommandsAlone() {
+        var queue = CommandQueue(firstState: quiet)
+        send(volume(41), gain(.bass, 6), on: &queue)
+        queue.add(preset(.warm))
+        queue.receive(received(2, volume: 25))
+        #expect(queue.shown.volume == Volume(percent: 25))
     }
 
     @Test func showsUnansweredAndWaitingCommandsOnTop() {
