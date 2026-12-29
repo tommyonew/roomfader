@@ -48,12 +48,17 @@ private struct TallSlider: UIViewRepresentable {
         slider.addAction(UIAction { action in
             (action.sender as? UISlider).map { coordinator.move(Double($0.value)) }
         }, for: .valueChanged)
+        for (events, isHeld) in [
+            (.touchDown, true), ([.touchUpInside, .touchUpOutside, .touchCancel], false),
+        ] as [(UIControl.Event, Bool)] {
+            slider.addAction(UIAction { ($0.sender as? SteppingSlider)?.isHeld = isHeld }, for: events)
+        }
         return slider
     }
 
     func updateUIView(_ slider: SteppingSlider, context: Context) {
         context.coordinator.move = fader.move
-        slider.value = Float(fader.position)
+        slider.sessionValue = Float(fader.position)
         slider.isEnabled = context.environment.isEnabled
         slider.minimumTrackTintColor = UIColor(Color(Paint.accent.resolve(in: context.environment)))
         slider.accessibilityLabel = fader.name
@@ -68,6 +73,13 @@ private struct TallSlider: UIViewRepresentable {
 /// By itself, a swipe of VoiceOver moves a slider by a tenth of its range. That is 2.4 decibels.
 private final class SteppingSlider: UISlider {
     var step: Float = 0
+    var sessionValue: Float = 0 { didSet { follow() } }
+    /// The session rounds. So while a finger holds the knob, it would jump from step to step.
+    var isHeld = false { didSet { follow() } }
+
+    private func follow() {
+        if !isHeld { value = sessionValue }
+    }
 
     override func accessibilityIncrement() { move(by: step) }
     override func accessibilityDecrement() { move(by: -step) }
