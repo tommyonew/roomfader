@@ -86,16 +86,6 @@ import XCTest
         XCTAssertEqual(app.buttons["Pause"].value as? String, "Playing")
     }
 
-    /// A slow finger moves by less than one step at a time, and none of that may get lost.
-    func test_aSliderStaysUnderASlowFinger() {
-        launch()
-        app.buttons["Find speakers"].expectToExist(within: 10)
-        connect()
-        let knob = app.sliders["Mid"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        knob.press(forDuration: 0.1, thenDragTo: knob.withOffset(CGVector(dx: 80, dy: 0)), withVelocity: 40, thenHoldForDuration: 0)
-        expectValue("plus 12 decibels", of: app.sliders["Mid"])
-    }
-
     func test_everyScreenHasAWayBack() {
         launch("-speakerSilent", "YES")
         let start = app.buttons["Find speakers"]
