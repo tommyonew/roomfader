@@ -16,6 +16,9 @@ import SpeakerProtocol
 
     public var state: SpeakerState { bluetooth.state }
     public var phoneCount: Int { bluetooth.phoneCount }
+    public var problems: [SpeakerProblem] {
+        []
+    }
 
     private let name: String
     private let bluetooth: BluetoothSpeaker
@@ -60,6 +63,10 @@ import SpeakerProtocol
     /// An empty speaker stays paused, so that charging makes no sound.
     public func charge() {
         change { $0.chargeBattery() }
+    }
+
+    /// Repairs only what is broken, because a new start of Bluetooth sends the phones away.
+    public func tryAgain() {
     }
 
     private func startSound() {

@@ -33,6 +33,11 @@ let blue = UUID()
         #expect(onWrite(frames.map { PhoneWrite(phone: phone, offset: 0, value: Data($0)) }) == .success)
     }
 
+    /// The answer goes to the states of the phone.
+    func readState(for phone: UUID) {
+        if case .success(let state) = onRead(phone, 0) { _ = send(state, to: phone) }
+    }
+
     func turnOn() { calls.append("turnOn") }
     func offerService() { calls.append("offerService") }
     func advertise(as name: String) { calls.append("advertise \(name)") }
