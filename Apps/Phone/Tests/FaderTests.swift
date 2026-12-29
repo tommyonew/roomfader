@@ -61,6 +61,25 @@ import UIKit
         #expect(remote.sent.isEmpty)
     }
 
+    @Test func theKnobStaysUnderTheFinger() throws {
+        let remote = ShownRemote(bass: 0)
+        let bass = try remote.slider("Bass")
+        bass.sendActions(for: .touchDown)
+        bass.value = 7.2
+        remote.show(volume: 30, bass: 7)
+        expectKnob(of: bass, at: 7.2)
+    }
+
+    /// No new state comes when the finger leaves, so nothing else would move the knob.
+    @Test(arguments: [UIControl.Event.touchUpInside, .touchUpOutside, .touchCancel])
+    func theKnobGoesToTheSessionWhenTheFingerLeaves(end: UIControl.Event) throws {
+        let bass = try ShownRemote(bass: 7).slider("Bass")
+        bass.sendActions(for: .touchDown)
+        bass.value = 7.2
+        bass.sendActions(for: end)
+        expectKnob(of: bass, at: 7)
+    }
+
     /// A share of the track, not a value: 0.5 is 0 decibels, in the middle.
     @Test func theColourOfABandBeginsInTheMiddle() throws {
         guard #available(iOS 26, *) else { return }
