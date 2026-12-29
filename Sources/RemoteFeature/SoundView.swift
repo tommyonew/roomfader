@@ -11,16 +11,15 @@ struct SoundView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Sound").font(.headline).accessibilityAddTraits(.isHeader)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { presets }
-                VStack(spacing: 8) { presets }
-            }
+            presets
             bands
         }
     }
 
+    /// Side by side as long as the names fit.
     private var presets: some View {
-        ForEach(Preset.allCases, id: \.self, content: button)
+        let layout = textSize > .xxLarge ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout { ForEach(Preset.allCases, id: \.self, content: button) }
     }
 
     private func button(for preset: Preset) -> some View {

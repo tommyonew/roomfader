@@ -7,8 +7,7 @@ struct MessageView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 52
 
     var body: some View {
-        Page {
-            Spacer()
+        Page(isCentered: true) {
             Image(systemName: message.symbol)
                 .font(.system(size: min(symbolSize, 80), weight: .light))
                 .foregroundStyle(Paint.accent)
@@ -20,7 +19,7 @@ struct MessageView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(message.text)
                 .foregroundStyle(Paint.quiet)
-            Spacer()
+        } buttons: {
             ForEach(message.actions, id: \.self) { action in
                 Button(action.rawValue) { perform(action) }
                     .buttonStyle(WideButton(isMain: action.isMain))

@@ -26,7 +26,7 @@ struct SpeakerListView: View {
                 .font(.subheadline)
                 .foregroundStyle(Paint.quiet)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer()
+        } buttons: {
             Button("Stop", action: stop).buttonStyle(WideButton())
         }
     }

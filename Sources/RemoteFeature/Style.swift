@@ -46,21 +46,33 @@ struct PictureButton: ButtonStyle {
     }
 }
 
-/// Fills the screen, and scrolls when the text is too large for it.
-struct Page<Content: View>: View {
+/// Fills the screen with the buttons at its end, and scrolls when the text is too large for that.
+struct Page<Content: View, Buttons: View>: View {
+    var isCentered = false
     @ViewBuilder let content: Content
+    @ViewBuilder let buttons: Buttons
 
     var body: some View {
         GeometryReader { space in
             ScrollView {
-                VStack(spacing: 16) { content }
-                    .padding(20)
-                    .frame(maxWidth: .infinity, minHeight: space.size.height)
+                VStack(spacing: 16) {
+                    if isCentered { Spacer(minLength: 0) }
+                    inFullHeight(content)
+                    Spacer(minLength: 0)
+                    inFullHeight(buttons)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, minHeight: space.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .foregroundStyle(Paint.ink)
         .background(Paint.background)
+    }
+
+    /// Otherwise the stack offers each part only a share of the screen, and large text is cut off.
+    private func inFullHeight(_ part: some View) -> some View {
+        VStack(spacing: 16) { part }.fixedSize(horizontal: false, vertical: true)
     }
 }
 

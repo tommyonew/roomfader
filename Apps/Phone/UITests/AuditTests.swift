@@ -16,12 +16,13 @@ import XCTest
 
     override func tearDown() async throws {
         XCUIDevice.shared.appearance = .light
+        continueAfterFailure = true
         XCTAssertTrue(issues.isEmpty, issues.joined(separator: "\n"))
     }
 
     func test_everyScreenPassesTheAccessibilityAudit() throws {
         try auditTheWayToASpeaker()
-        try auditTheRemoteUntilItIsLost(clockSpeed: 4, secondsAway: 30)
+        try auditTheRemoteUntilItIsLost(clockSpeed: 2, secondsAway: 45)
         app.buttons["Try again"].tap()
         app.staticTexts["Connected"].expectToExist(within: 30)
         // The other two problems have the same colours and shorter texts. They come with the largest text.
@@ -93,7 +94,6 @@ import XCTest
         XCTFail("\(lastButton) can’t be reached on \(screen)")
     }
 
-    /// The audit tries other text sizes, and then the screen is at its top again. So each part starts from there.
     private func audit(part: Int, name: String, isEnd button: XCUIElement) throws -> Bool {
         let name = "\(name)-\(hasLargestText ? "largest" : look == .dark ? "dark" : "light")"
         for _ in 1..<part { app.swipeUp(velocity: .slow) }
@@ -103,12 +103,22 @@ import XCTest
         picture.lifetime = .keepAlways
         add(picture)
         let isLastPart = button.isHittable
-        try app.performAccessibilityAudit { issue in
+        // These two try other text sizes, and then a scrolled screen is at its top again. In one go with the
+        // others, the contrast is measured in the wrong places. So they come last, and each part starts at the top.
+        let withOtherSizes: XCUIAccessibilityAuditType = [.dynamicType, .textClipped]
+        try audit(.all.subtracting(withOtherSizes), name: name)
+        try audit(withOtherSizes, name: name)
+        // Some screens go away by themselves. Then the audit has seen another one.
+        XCTAssertTrue(button.exists, "\(name) was gone before its audit ended")
+        return isLastPart
+    }
+
+    private func audit(_ types: XCUIAccessibilityAuditType, name: String) throws {
+        try app.performAccessibilityAudit(for: types) { issue in
             let element = issue.element?.description ?? "an element without a name"
-            self.issues.append("\(name): \(issue.compactDescription), \(element). \(issue.detailedDescription)")
+            self.issues.append("\(name): \(issue.compactDescription), \(element)")
             return true
         }
-        return isLastPart
     }
 
     private func change(to look: XCUIDevice.Appearance) {

@@ -16,7 +16,7 @@ struct RemoteView: View {
                 SoundView(remote: remote, send: send).card()
             }
             .disabled(remote.isLocked)
-            Spacer(minLength: 0)
+        } buttons: {
             Button("Disconnect", action: disconnect).buttonStyle(WideButton())
         }
         // Without this, only the picture says that the controls are locked now.
@@ -50,12 +50,13 @@ struct RemoteView: View {
 
     private var battery: some View {
         HStack(spacing: 6) {
-            Text(remote.speaker.battery.text)
-                .monospacedDigit()
-                .accessibilityLabel("Battery")
-                .accessibilityValue(remote.speaker.battery.spoken)
-            Image(systemName: remote.speaker.battery.symbol).accessibilityHidden(true)
+            Text(remote.speaker.battery.text).monospacedDigit()
+            Image(systemName: remote.speaker.battery.symbol)
         }
+        .accessibilityElement()
+        .accessibilityLabel("Battery")
+        .accessibilityValue(remote.speaker.battery.spoken)
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var volume: some View {
@@ -83,6 +84,8 @@ struct RemoteView: View {
                 .foregroundStyle(Paint.onAccent)
                 .frame(width: 72, height: 72)
                 .background(Paint.accent, in: .circle)
+                // The press ends with an animation, and the picture would fly to its new place in it.
+                .transaction { $0.animation = nil }
         }
         .buttonStyle(PictureButton())
         .accessibilityLabel(remote.playButton.label)
