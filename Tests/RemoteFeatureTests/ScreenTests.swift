@@ -62,4 +62,12 @@ private func buttons(_ message: Message?) -> [String]? { message?.actions.map(\.
         #expect(blocked?.isBusy == false)
         #expect(buttons(blocked) == labels)
     }
+
+    @Test func onlyTheWayForwardStandsOut() {
+        #expect(message(.idle)?.actions.filter(\.isMain) == [.findSpeakers])
+        #expect(message(.connecting(to: kitchen))?.actions.filter(\.isMain) == [])
+        #expect(message(.lost(kitchen))?.actions.filter(\.isMain) == [.tryAgain])
+        #expect(message(.blocked(.off))?.actions.filter(\.isMain) == [])
+        #expect(message(.blocked(.notAllowed))?.actions.filter(\.isMain) == [.openSettings])
+    }
 }

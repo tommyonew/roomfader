@@ -6,7 +6,6 @@ struct Message: Equatable {
     let title: String
     let text: String
     var isBusy = false
-    /// The first one is what most people want.
     let actions: [Action]
 }
 
@@ -18,12 +17,14 @@ enum Action: String {
     case chooseAnother = "Choose another speaker"
     case openSettings = "Open Settings"
     case back = "Back"
+
+    var isMain: Bool { true }
 }
 
 extension Message {
     static let welcome = Message(
         symbol: "slider.vertical.3", title: "Roomfader",
-        text: "Volume and sound of your speaker, from where you are.", actions: [.findSpeakers]
+        text: "Your speaker, from anywhere in the room.", actions: [.findSpeakers]
     )
 
     static func connecting(to name: String) -> Message {
