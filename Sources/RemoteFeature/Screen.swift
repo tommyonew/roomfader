@@ -19,5 +19,12 @@ enum Screen: Equatable {
         }
     }
 
-    var id: String { "" }
+    /// A screen with a new name starts at its top. One that only changes its values stays where it is.
+    var id: String {
+        switch self {
+        case .message(let message): message.title
+        case .list: "list"
+        case .remote: "remote"
+        }
+    }
 }

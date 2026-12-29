@@ -7,16 +7,20 @@ struct SoundView: View {
     let send: (SpeakerCommand) -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
-    @ScaledMetric(relativeTo: .subheadline) private var presetWidth = 58
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Sound").font(.headline).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: presetWidth), spacing: 8)], spacing: 8) {
-                ForEach(Preset.allCases, id: \.self, content: button)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { presets }
+                VStack(spacing: 8) { presets }
             }
             bands
         }
+    }
+
+    private var presets: some View {
+        ForEach(Preset.allCases, id: \.self, content: button)
     }
 
     private func button(for preset: Preset) -> some View {
@@ -25,6 +29,7 @@ struct SoundView: View {
             Text(preset.name)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(isMarked ? Paint.onAccent : Paint.accent)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(isMarked ? Paint.accent : Paint.background, in: .rect(cornerRadius: 14))
         }

@@ -2,17 +2,22 @@ import SwiftUI
 
 /// The colours of the app. Each one has a light and a dark version, with enough contrast for text.
 struct Paint: ShapeStyle {
-    static let accent = Paint(light: 0x0B6B66, dark: 0x6FD6CB)
+    static let accent = Paint(light: 0x0B6B66, dark: 0x6FD6CB, isDimmable: true)
+    static let ink = Paint(light: 0x0A1413, dark: 0xF2F7F6, isDimmable: true)
+    static let quiet = Paint(light: 0x4C5957, dark: 0xAAB7B5, isDimmable: true)
     static let onAccent = Paint(light: 0xFFFFFF, dark: 0x06201E)
     static let background = Paint(light: 0xF1F5F4, dark: 0x0D1211)
     static let card = Paint(light: 0xFFFFFF, dark: 0x1A2120)
-    static let quiet = Paint(light: 0x4C5957, dark: 0xAAB7B5)
+    private static let dimmed = Paint(light: 0x616C6A, dark: 0x8D9997)
 
     let light: UInt32
     let dark: UInt32
+    var isDimmable = false
 
+    /// What is locked loses its colour. Less opacity would make its values hard to read.
     func resolve(in environment: EnvironmentValues) -> Color.Resolved {
-        let hex = environment.colorScheme == .dark ? dark : light
+        let paint = isDimmable && !environment.isEnabled ? Self.dimmed : self
+        let hex = environment.colorScheme == .dark ? paint.dark : paint.light
         func part(_ shift: UInt32) -> Float { Float(hex >> shift & 0xFF) / 255 }
         return Color.Resolved(red: part(16), green: part(8), blue: part(0))
     }
@@ -34,7 +39,7 @@ struct WideButton: ButtonStyle {
     }
 }
 
-/// Unlike the plain style, it doesn't dim a locked button once more.
+/// Unlike the plain style, it leaves the colours of a locked button to `Paint`.
 struct PictureButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
@@ -54,6 +59,7 @@ struct Page<Content: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+        .foregroundStyle(Paint.ink)
         .background(Paint.background)
     }
 }

@@ -15,7 +15,7 @@ import XCTest
     private func connect() {
         app.buttons["Find speakers"].tap()
         app.buttons["Simulated speaker"].tap()
-        XCTAssertTrue(app.staticTexts["Connected"].waitForExistence(timeout: 5))
+        app.staticTexts["Connected"].expectToExist()
     }
 
     /// The simulated speaker lives as long as the app. So after connecting again, the values come from the speaker.
@@ -32,7 +32,7 @@ import XCTest
 
     func test_findConnectAndChangeTheVolume() {
         launch()
-        XCTAssertTrue(app.buttons["Find speakers"].waitForExistence(timeout: 10))
+        app.buttons["Find speakers"].expectToExist(within: 10)
         connect()
         expectValue("30 percent", of: app.sliders["Volume"])
         app.sliders["Volume"].adjust(toNormalizedSliderPosition: 1)
@@ -43,10 +43,10 @@ import XCTest
 
     func test_dropAndComeBack() {
         launch("-speakerAway", "5")
-        XCTAssertTrue(app.buttons["Find speakers"].waitForExistence(timeout: 10))
+        app.buttons["Find speakers"].expectToExist(within: 10)
         connect()
         app.buttons["Play"].tap()
-        XCTAssertTrue(app.staticTexts["Reconnecting, try 1 of 5"].waitForExistence(timeout: 5))
+        app.staticTexts["Reconnecting, try 1 of 5"].expectToExist()
         XCTAssertFalse(app.sliders["Volume"].isEnabled)
         XCTAssertFalse(app.sliders["Bass"].isEnabled)
         XCTAssertFalse(app.buttons["Warm"].isEnabled)
@@ -54,14 +54,14 @@ import XCTest
         XCTAssertFalse(app.buttons["Play"].isEnabled)
         XCTAssertTrue(app.buttons["Disconnect"].isEnabled)
 
-        XCTAssertTrue(app.staticTexts["Connected"].waitForExistence(timeout: 10))
+        app.staticTexts["Connected"].expectToExist(within: 10)
         XCTAssertTrue(app.buttons["Pause"].isEnabled)
         XCTAssertTrue(app.sliders["Volume"].isEnabled)
     }
 
     func test_everyControlReachesTheSpeaker() {
         launch()
-        XCTAssertTrue(app.buttons["Find speakers"].waitForExistence(timeout: 10))
+        app.buttons["Find speakers"].expectToExist(within: 10)
         connect()
         XCTAssertTrue(app.buttons["Flat"].isSelected)
         app.buttons["Punch"].tap()
@@ -77,7 +77,7 @@ import XCTest
         let ends = [("Bass", 0.0), ("Low mid", 1), ("Mid", 0), ("High mid", 1), ("Treble", 0)]
         for (band, end) in ends { app.sliders[band].adjust(toNormalizedSliderPosition: end) }
         app.buttons["Play"].tap()
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        app.buttons["Pause"].expectToExist()
         connectAgain()
         for (band, end) in ends {
             expectValue(end == 0 ? "minus 12 decibels" : "plus 12 decibels", of: app.sliders[band])
@@ -89,16 +89,16 @@ import XCTest
     func test_everyScreenHasAWayBack() {
         launch("-speakerSilent", "YES")
         let start = app.buttons["Find speakers"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.expectToExist(within: 10)
         start.tap()
         app.buttons["Stop"].tap()
         start.tap()
         app.buttons["Simulated speaker"].tap()
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.expectToExist()
 
         launch("-bluetoothProblem", "notAllowed")
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.expectToExist(within: 10)
         start.tap()
         app.buttons["Back"].tap()
         start.tap()

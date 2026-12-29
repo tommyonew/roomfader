@@ -6,7 +6,7 @@ struct RemoteView: View {
     let send: (SpeakerCommand) -> Void
     let disconnect: () -> Void
 
-    private var dimming: Double { remote.isLocked ? 0.6 : 1 }
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Page {
@@ -16,7 +16,6 @@ struct RemoteView: View {
                 SoundView(remote: remote, send: send).card()
             }
             .disabled(remote.isLocked)
-            .opacity(dimming)
             Spacer(minLength: 0)
             Button("Disconnect", action: disconnect).buttonStyle(WideButton())
         }
@@ -29,26 +28,34 @@ struct RemoteView: View {
             Text(remote.name)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            HStack {
-                if remote.isLocked { ProgressView().controlSize(.small).accessibilityHidden(true) }
-                Text(remote.status).fontWeight(remote.isLocked ? .semibold : .regular)
-                Spacer()
-                battery.opacity(dimming)
-            }
-            .font(.subheadline)
-            .foregroundStyle(Paint.quiet)
+            status
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var status: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return layout {
+            HStack {
+                if remote.isLocked { ProgressView().controlSize(.small).accessibilityHidden(true) }
+                Text(remote.status).fontWeight(remote.isLocked ? .semibold : .regular)
+            }
+            if !textSize.isAccessibilitySize { Spacer() }
+            battery.disabled(remote.isLocked)
+        }
+        .font(.subheadline)
+        .foregroundStyle(Paint.quiet)
+    }
+
     private var battery: some View {
         HStack(spacing: 6) {
-            Text(remote.speaker.battery.text).monospacedDigit()
-            Image(systemName: remote.speaker.battery.symbol)
+            Text(remote.speaker.battery.text)
+                .monospacedDigit()
+                .accessibilityLabel("Battery")
+                .accessibilityValue(remote.speaker.battery.spoken)
+            Image(systemName: remote.speaker.battery.symbol).accessibilityHidden(true)
         }
-        .accessibilityElement()
-        .accessibilityLabel("Battery")
-        .accessibilityValue(remote.speaker.battery.spoken)
     }
 
     private var volume: some View {
