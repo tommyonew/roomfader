@@ -53,6 +53,8 @@ final class MouseSlider: NSSlider {
     }
 
     @objc func send() {
+        // Somebody else may have changed the value since the window was drawn.
+        if isHeld { window?.contentView?.layoutSubtreeIfNeeded() }
         guard let fader else { return }
         let value = fader.rounded(doubleValue)
         if isHeld {
