@@ -2,18 +2,27 @@ import SpeakerProtocol
 
 /// The commands of one connection. A new connection gets a new queue, so nothing old is ever sent.
 public struct CommandQueue: Sendable {
+    private var lastState: SpeakerState
+    private var unanswered: [CommandFrame] = []
     private var waiting: [SpeakerCommand] = []
     private var nextNumber = CommandNumber.first
-    private var isWriting = false
+    private var numberBeingWritten: CommandNumber?
 
     public init(firstState: SpeakerState) {
-        shown = firstState
+        lastState = firstState
     }
 
-    /// What the screen shows.
-    public let shown: SpeakerState
+    /// What the screen shows: the last state, with the commands on top that it doesn't contain yet.
+    public var shown: SpeakerState {
+        lastState.applying(unanswered.map(\.command) + waiting)
+    }
 
-    public var oldestInFlight: CommandNumber? { nil }
+    /// The oldest command that the speaker has not answered, or whose write it has not confirmed.
+    /// The answer may arrive before the confirmation. If only the answer counted, a confirmation
+    /// that never comes would stop the queue for ever, and no time limit would notice it.
+    public var oldestInFlight: CommandNumber? {
+        unanswered.first?.number ?? numberBeingWritten
+    }
 
     /// Puts a command at the end of the line, or in the place of a waiting one for the same control.
     public mutating func add(_ command: SpeakerCommand) {
@@ -29,18 +38,26 @@ public struct CommandQueue: Sendable {
 
     /// The next command to write, or nil while a write is under way or nothing waits.
     public mutating func takeNext() -> CommandFrame? {
-        guard !isWriting, !waiting.isEmpty else { return nil }
+        guard numberBeingWritten == nil, !waiting.isEmpty else { return nil }
         let frame = CommandFrame(number: nextNumber, command: waiting.removeFirst())
+        unanswered.append(frame)
+        numberBeingWritten = nextNumber
         nextNumber = nextNumber.next
-        isWriting = true
         return frame
     }
 
+    /// The write is through, so the next one may go. The command stays unanswered until a state names it.
     public mutating func confirmWrite() {
-        isWriting = false
+        numberBeingWritten = nil
     }
 
-    public mutating func receive(_ frame: StateFrame) {}
+    /// The state replaces the last one. It answers the command that it names and everything sent before it.
+    public mutating func receive(_ frame: StateFrame) {
+        lastState = frame.state
+        if let answered = unanswered.firstIndex(where: { $0.number == frame.acknowledged }) {
+            unanswered.removeSubrange(...answered)
+        }
+    }
 }
 
 private enum Control: Equatable {
