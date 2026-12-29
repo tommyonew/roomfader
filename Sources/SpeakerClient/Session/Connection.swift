@@ -69,13 +69,10 @@ private let answerLimit = Duration.seconds(2)
         guard let frame = try? StateFrame(data: data) else { return end(.notUnderstood) }
         attemptTimer?.cancel()
         received = frame.state
-        if queue == nil {
-            queue = CommandQueue(firstState: frame.state)
-        } else {
-            queue?.receive(frame)
-            stopAnsweredTimers()
-            writeNext()
-        }
+        if queue == nil { queue = CommandQueue(firstState: frame.state) }
+        queue?.receive(frame)
+        stopAnsweredTimers()
+        writeNext()
         show()
     }
 
