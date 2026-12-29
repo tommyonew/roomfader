@@ -33,3 +33,10 @@ func state(volume: Int = 100, _ equalizer: Equalizer = .flat, isPlaying: Bool = 
     try sound.start()
     return sound
 }
+
+/// The largest jump away from the line through the two samples before. A smooth sound stays close to that line,
+/// a click doesn't: the ear hears a jump of a sample as a click, however quiet the music is.
+func largestJump(in samples: some Collection<Float>) -> Double {
+    zip(samples, zip(samples.dropFirst(), samples.dropFirst(2)))
+        .map { Double(abs($1.1 - 2 * $1.0 + $0)) }.max() ?? .infinity
+}
