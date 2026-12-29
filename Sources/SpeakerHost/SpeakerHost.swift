@@ -32,6 +32,9 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
         state.apply(command)
     }
 
+    /// The caller measures the sound, because the speaker has no clock.
+    public mutating func drainBattery(afterPlayingFor duration: Duration) {}
+
     public func stateFrame(for phone: Phone) -> StateFrame {
         StateFrame(acknowledged: acknowledged[phone], state: state)
     }
