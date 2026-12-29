@@ -139,6 +139,16 @@ import Testing
         #expect(window.sliders.prefix(2) == ["Volume, 35 percent", "Bass, minus 1 decibel"])
     }
 
+    /// The step comes at once, before the window has shown the change of the phone.
+    @Test func voiceOverStepsFromTheValueOfThePhone() throws {
+        let bench = Bench()
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        bench.radio.write([1, 1, 1, 10])
+        try window.step("Volume", isUp: true)
+        #expect(bench.speaker.state.volume == Volume(percent: 15))
+    }
+
     @Test func aProblemIsShownUntilTryAgainRepairsIt() throws {
         let bench = Bench(isOutputThere: false)
         bench.open()
