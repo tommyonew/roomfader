@@ -9,7 +9,10 @@ import SpeakerProtocol
 /// The speaker of this Mac: Bluetooth, sound and battery together.
 /// It has no state of its own. The only one is in `BluetoothSpeaker`, and the sound follows it.
 @MainActor @Observable public final class MacSpeaker {
-    nonisolated static let clock: any Clock<Duration> = ContinuousClock()
+    /// It stands still while the Mac sleeps, as the music does. So a night with the lid closed costs no battery.
+    nonisolated static let clock: any Clock<Duration> = SuspendingClock()
+    /// An empty battery ends the music at most this much too late.
+    private static let timeBetweenReports = Duration.seconds(1)
 
     public var state: SpeakerState { bluetooth.state }
     public var phoneCount: Int { bluetooth.phoneCount }
@@ -18,9 +21,12 @@ import SpeakerProtocol
     private let bluetooth: BluetoothSpeaker
     private let sound: SpeakerSound
     private let clock: any Clock<Duration>
+    /// The time since this speaker was made.
+    private let time: () -> Duration
     /// The sound only shows what ended it later. What its start throws is kept here.
     private var startFailure: SoundError?
     @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private var lastReport = Duration.zero
 
     /// Makes the music, which takes a moment. So make one speaker, and keep it.
     public convenience init(name: String) {
@@ -32,6 +38,8 @@ import SpeakerProtocol
         self.bluetooth = bluetooth
         self.sound = sound
         self.clock = clock
+        time = clock.stopwatch()
+        bluetooth.beforeEachFrame = { [weak self] host in self?.reportSound(to: &host) }
     }
 
     /// Once, when the app opens. The system may then ask the person for Bluetooth.
@@ -41,15 +49,17 @@ import SpeakerProtocol
         startSound()
         followState()
         bluetooth.begin(name: name)
+        reportRegularly()
     }
 
     /// The speaker's own controls.
     public func apply(_ command: SpeakerCommand) {
-        bluetooth.change { $0.apply(command) }
+        change { $0.apply(command) }
     }
 
     /// An empty speaker stays paused, so that charging makes no sound.
     public func charge() {
+        change { $0.chargeBattery() }
     }
 
     private func startSound() {
@@ -70,5 +80,37 @@ import SpeakerProtocol
             Task { @MainActor [weak self] in self?.followState() }
         }
         sound.apply(state)
+    }
+
+    private func change(_ change: (inout SpeakerHost<UUID>) -> Void) {
+        bluetooth.change { host in
+            reportSound(to: &host)
+            change(&host)
+        }
+    }
+
+    /// Comes before every change, because any of them can be a pause. The time of a pause is reported too,
+    /// and a paused speaker loses nothing. So each moment is reported once.
+    private func reportSound(to host: inout SpeakerHost<UUID>) {
+        let now = time()
+        host.drainBattery(afterPlayingFor: now - lastReport)
+        lastReport = now
+    }
+
+    /// Otherwise the battery would stand still until somebody touches a control.
+    private func reportRegularly() {
+        _ = clock.after(Self.timeBetweenReports) { [weak self] in
+            guard let self else { return }
+            if state.isPlaying { change { _ in } }
+            reportRegularly()
+        }
+    }
+}
+
+private extension Clock<Duration> {
+    /// Tells the time since this call. The instants of `any Clock` have no common type that could be stored.
+    func stopwatch() -> () -> Duration {
+        let start = now
+        return { start.duration(to: self.now) }
     }
 }
