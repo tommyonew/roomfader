@@ -63,6 +63,8 @@ public final class SpeakerSession {
         state = .idle
     }
 
+    public func tryAgain() {}
+
     private func search(after failure: ConnectionFailure? = nil) {
         state = .searching(found: found, failure: failure)
         finder.startSearch()
