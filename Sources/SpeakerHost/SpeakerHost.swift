@@ -33,6 +33,7 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
     /// The speaker's own controls come in here. They have no number.
     public mutating func apply(_ command: SpeakerCommand) {
         state.apply(command)
+        pauseIfEmpty()
     }
 
     /// The caller measures the sound, because the speaker has no clock.
@@ -43,11 +44,19 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
             soundSinceLastPercent -= soundPerPercent
             state.battery = Battery(percent: state.battery.percent - 1)
         }
+        pauseIfEmpty()
     }
 
-    public mutating func chargeBattery() {}
+    public mutating func chargeBattery() {
+        state.battery = Battery(percent: 100)
+        soundSinceLastPercent = .zero
+    }
 
     public func stateFrame(for phone: Phone) -> StateFrame {
         StateFrame(acknowledged: acknowledged[phone], state: state)
+    }
+
+    private mutating func pauseIfEmpty() {
+        if state.battery.percent == 0 { state.isPlaying = false }
     }
 }
