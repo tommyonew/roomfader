@@ -34,7 +34,7 @@ public final class SpeakerSession {
     @ObservationIgnored private var found: [NearbySpeaker] = []
     @ObservationIgnored private var connection: Connection?
     @ObservationIgnored private var waitForNextTry: Task<Void, Never>?
-    /// The speaker to come back to, with the last state that it sent. Nil until a connection was there.
+    /// The speaker to come back to, with the last state that it sent. A new search forgets it.
     @ObservationIgnored private var lastContact: (speaker: NearbySpeaker, state: SpeakerState)?
 
     public init(finder: any SpeakerFinder, clock: any Clock<Duration> = ContinuousClock()) {
@@ -71,7 +71,6 @@ public final class SpeakerSession {
     /// Ends whatever is under way. Nothing starts again until the person wants it.
     public func disconnect() {
         stopEverything()
-        lastContact = nil
         state = .idle
     }
 
@@ -81,9 +80,8 @@ public final class SpeakerSession {
         comeBack()
     }
 
-    /// Without a connection the controls are locked, so a command is not kept for later.
+    /// Does nothing unless the phone is connected. The command is not kept for later.
     public func send(_ command: SpeakerCommand) {
-        guard case .connected = state else { return }
         connection?.send(command)
     }
 

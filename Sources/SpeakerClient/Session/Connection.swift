@@ -34,6 +34,7 @@ private let answerLimit = Duration.seconds(2)
         link.open { [weak self] in self?.receive($0) }
     }
 
+    /// Before the first state there is no queue, so the command is gone.
     func send(_ command: SpeakerCommand) {
         queue?.add(command)
         writeNext()

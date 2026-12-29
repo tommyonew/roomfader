@@ -115,11 +115,7 @@ public enum SpeakerFault: CaseIterable, Sendable {
         }
     }
 
-    /// After the end of the link nothing happens any more.
     private func after(_ delay: Duration, _ work: @escaping @MainActor (SimulatedLink) -> Void) {
-        _ = speaker.clock.after(delay) { [weak self] in
-            guard let self, onEvent != nil else { return }
-            work(self)
-        }
+        _ = speaker.clock.after(delay) { [weak self] in self.map(work) }
     }
 }
