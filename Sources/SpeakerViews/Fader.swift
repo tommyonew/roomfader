@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A slider that shows only what it is given, and asks for each new position.
+/// A slider that shows only what it is given, and passes on each new position.
 struct Fader: View {
     let name: String
     let spoken: String
@@ -8,19 +8,23 @@ struct Fader: View {
     let range: ClosedRange<Double>
     /// How far one swipe of VoiceOver moves it.
     let step: Double
+    /// The smallest difference that the speaker knows.
+    let grain: Double
     /// Where the coloured part of the track begins, if not at the left end.
     var middle: Double?
-    /// Asks for a position, and returns it rounded, as the session is going to show it.
-    let ask: (Double) -> Double
+    let move: (Double) -> Void
 
     var body: some View {
         #if os(iOS)
         TallSlider(fader: self).frame(height: 44)
         #else
         // Only for the package tests, which run on a Mac.
-        Slider(value: Binding(get: { position }, set: { _ = ask($0) }), in: range) { Text(name) }
+        Slider(value: Binding(get: { position }, set: { move($0) }), in: range) { Text(name) }
         #endif
     }
+
+    /// A position as the speaker is going to show it. So rounding never ends a drag.
+    func rounded(_ value: Double) -> Double { (value / grain).rounded() * grain }
 }
 
 #if os(iOS)
@@ -48,7 +52,11 @@ private struct TallSlider: UIViewRepresentable {
     }
 
     func updateUIView(_ slider: SteppingSlider, context: Context) {
-        slider.ask = fader.ask
+        slider.ask = {
+            let position = fader.rounded($0)
+            fader.move(position)
+            return position
+        }
         slider.show(fader.position, isEnabled: context.environment.isEnabled)
         slider.minimumTrackTintColor = UIColor(Color(Paint.accent.resolve(in: context.environment)))
         slider.accessibilityLabel = fader.name

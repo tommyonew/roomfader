@@ -24,12 +24,8 @@ package struct VolumeView: View {
             }
             Fader(
                 name: "Volume", spoken: speaker.volume.spoken,
-                position: Double(speaker.volume.percent), range: 0...100, step: 5
-            ) {
-                let volume = Volume(position: $0)
-                send(.setVolume(volume))
-                return Double(volume.percent)
-            }
+                position: Double(speaker.volume.percent), range: 0...100, step: 5, grain: 1
+            ) { send(.setVolume(Volume(position: $0))) }
         }
     }
 
