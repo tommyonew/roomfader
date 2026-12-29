@@ -125,6 +125,20 @@ import Testing
         #expect(bench.speaker.state.battery == Battery(percent: 100))
     }
 
+    /// By itself, AppKit shows VoiceOver the cell of a slider, without a name and with steps of its own.
+    @Test func voiceOverFindsEachSliderWithItsNameItsValueAndItsSteps() throws {
+        let bench = Bench()
+        bench.open()
+        let window = DrawnWindow(bench.speaker)
+        let bands = ["Bass", "Low mid", "Mid", "High mid", "Treble"].map { "\($0), 0 decibels" }
+        #expect(window.sliders == ["Volume, 30 percent"] + bands)
+        try window.step("Volume", isUp: true)
+        #expect(bench.speaker.state.volume == Volume(percent: 35))
+        try window.step("Bass", isUp: false)
+        #expect(bench.speaker.state.equalizer == Equalizer(bass: -1))
+        #expect(window.sliders.prefix(2) == ["Volume, 35 percent", "Bass, minus 1 decibel"])
+    }
+
     @Test func aProblemIsShownUntilTryAgainRepairsIt() throws {
         let bench = Bench(isOutputThere: false)
         bench.open()

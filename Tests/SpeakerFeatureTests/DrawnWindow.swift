@@ -57,6 +57,22 @@ import Testing
     var names: [String] { elements.compactMap(Self.name) }
     var selected: [String] { elements.filter { $0.isAccessibilitySelected?() == true }.compactMap(Self.name) }
 
+    /// The name and the value of each slider. For the value, VoiceOver prefers the description.
+    var sliders: [String] {
+        elements.filter { $0.accessibilityRole?() == .slider }.map { slider in
+            let value = slider.accessibilityValueDescription?() ?? nil
+            return "\(Self.name(of: slider) ?? "no name"), \(value ?? "no value")"
+        }
+    }
+
+    /// One swipe of VoiceOver.
+    func step(_ name: String, isUp: Bool) throws {
+        let slider = try #require(elements.first { $0.accessibilityRole?() == .slider && Self.name(of: $0) == name })
+        let isDone = isUp ? slider.accessibilityPerformIncrement?() : slider.accessibilityPerformDecrement?()
+        #expect(isDone == true, "\(name)")
+        view.layoutSubtreeIfNeeded()
+    }
+
     /// The elements of SwiftUI answer the questions of `NSAccessibilityProtocol`, but don’t say that they are one.
     private var elements: [AnyObject] {
         func below(_ element: AnyObject) -> [AnyObject] {
