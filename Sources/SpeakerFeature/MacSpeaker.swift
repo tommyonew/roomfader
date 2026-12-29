@@ -9,10 +9,14 @@ import SpeakerProtocol
 /// The speaker of this Mac: Bluetooth, sound and battery together.
 /// It has no state of its own. The only one is in `BluetoothSpeaker`, and the sound follows it.
 @MainActor @Observable public final class MacSpeaker {
+    private enum Phase { case new, open, ended }
+
     /// It stands still while the Mac sleeps, as the music does. So a night with the lid closed costs no battery.
     nonisolated static let clock: any Clock<Duration> = SuspendingClock()
     /// An empty battery ends the music at most this much too late.
     private static let timeBetweenReports = Duration.seconds(1)
+    /// Fading takes a fiftieth of a second. The rest is for the system, which asks for its samples in advance.
+    private static let timeToFadeOut = Duration.milliseconds(100)
 
     public var state: SpeakerState { bluetooth.state }
     public var phoneCount: Int { bluetooth.phoneCount }
@@ -33,8 +37,9 @@ import SpeakerProtocol
     /// The sound only shows what ended it later. What its start throws is kept here.
     private var startFailure: SoundError?
     private var soundFailure: SoundError? { startFailure ?? sound.failure }
-    @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private var phase = Phase.new
     @ObservationIgnored private var lastReport = Duration.zero
+    @ObservationIgnored private var nextReport: Task<Void, Never>?
 
     /// Makes the music, which takes a moment. So make one speaker, and keep it.
     public convenience init(name: String) {
@@ -52,8 +57,8 @@ import SpeakerProtocol
 
     /// Once, when the app opens. The system may then ask the person for Bluetooth.
     public func begin() {
-        guard !isOpen else { return }
-        isOpen = true
+        guard phase == .new else { return }
+        phase = .open
         startSound()
         followState()
         bluetooth.begin(name: name)
@@ -62,6 +67,14 @@ import SpeakerProtocol
 
     /// Once, before the app quits. It returns when the music has faded out, because a sudden end clicks.
     public func end() async {
+        guard phase == .open else { return }
+        phase = .ended
+        nextReport?.cancel()
+        bluetooth.stop()
+        var silence = state
+        silence.isPlaying = false
+        sound.apply(silence)
+        await clock.after(Self.timeToFadeOut) { [sound] in sound.stop() }.value
     }
 
     /// The speaker's own controls.
@@ -96,6 +109,7 @@ import SpeakerProtocol
     /// The sound gets every new state, whoever made it: a phone, a control of the Mac or the battery.
     /// Observation tells of a change just before it happens, so the new state is read one turn later.
     private func followState() {
+        guard phase == .open else { return }
         let (state, isBroken) = withObservationTracking {
             (bluetooth.state, soundFailure != nil)
         } onChange: { [weak self] in
@@ -123,7 +137,7 @@ import SpeakerProtocol
 
     /// Otherwise the battery would stand still until somebody touches a control.
     private func reportRegularly() {
-        _ = clock.after(Self.timeBetweenReports) { [weak self] in
+        nextReport = clock.after(Self.timeBetweenReports) { [weak self] in
             guard let self else { return }
             if state.isPlaying { change { _ in } }
             reportRegularly()
