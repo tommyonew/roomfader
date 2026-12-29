@@ -107,6 +107,19 @@ private final class TestLine {
         #expect(line.goodbye() == .end(.next))
     }
 
+    /// Found by a planted error. The connection that nobody wanted still says goodbye, and that one is late as well.
+    @Test func theGoodbyeOfAnUnwantedConnectionDoesNotEndTheNewLink() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        _ = line.open(.new, isOver: false)
+        _ = line.connected()
+        _ = line.goodbye()
+        #expect(line.connected() == .cancel)
+        #expect(line.open(.next, isOver: true))
+        #expect(line.goodbye() == nil)
+        #expect(line.goodbye() == .end(.next))
+    }
+
     /// The system can say that the peripheral is disconnected before its callback has come.
     @Test func aLateGoodbyeDoesNotEndTheNewLink() {
         _ = line.open(.old, isOver: true)
