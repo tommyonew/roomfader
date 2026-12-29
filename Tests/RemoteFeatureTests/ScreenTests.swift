@@ -1,5 +1,6 @@
 import Foundation
 import SpeakerClient
+import SpeakerProtocol
 import Testing
 @testable import RemoteFeature
 
@@ -69,5 +70,20 @@ private func buttons(_ message: Message?) -> [String]? { message?.actions.map(\.
         #expect(message(.lost(kitchen))?.actions.filter(\.isMain) == [.tryAgain])
         #expect(message(.blocked(.off))?.actions.filter(\.isMain) == [])
         #expect(message(.blocked(.notAllowed))?.actions.filter(\.isMain) == [.openSettings])
+    }
+
+    /// A screen with a new name starts at its top. One that only changes its values stays where it is.
+    @Test func onlyADifferentScreenGetsADifferentName() {
+        let state = SpeakerState(
+            volume: Volume(percent: 45), equalizer: .flat, isPlaying: false, battery: Battery(percent: 88)
+        )
+        let connected = Screen(.connected(to: kitchen, showing: state)).id
+        #expect(connected == Screen(.reconnecting(to: kitchen, last: state, attempt: 3)).id)
+        let list = Screen(.searching(found: [], failure: nil)).id
+        #expect(list == Screen(.searching(found: [kitchen], failure: .noAnswer)).id)
+        let messages: [SessionState] = [
+            .idle, .connecting(to: kitchen), .lost(kitchen), .blocked(.off), .blocked(.notAllowed),
+        ]
+        #expect(Set(messages.map { Screen($0).id } + [connected, list]).count == 7)
     }
 }

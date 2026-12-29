@@ -18,4 +18,6 @@ enum Screen: Equatable {
         case .blocked(let problem): .message(.blocked(problem))
         }
     }
+
+    var id: String { "" }
 }

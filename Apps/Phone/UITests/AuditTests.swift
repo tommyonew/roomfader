@@ -14,6 +14,7 @@ import XCTest
 
     override func tearDown() async throws {
         XCUIDevice.shared.appearance = .light
+        XCTAssertTrue(issues.isEmpty, issues.joined(separator: "\n"))
     }
 
     private func change(to look: XCUIDevice.Appearance) {
@@ -47,7 +48,6 @@ import XCTest
                 try audit("blocked-\(problem)", downTo: "Back")
             }
         }
-        XCTAssertEqual(issues, [])
     }
 
     private func auditTheWayToASpeaker() throws {
@@ -90,34 +90,36 @@ import XCTest
         if !hasLook { change(to: look) }
     }
 
-    /// Scrolls until the last button is on the screen, because the audit sees only what a person sees.
+    /// Goes on until the last button is on the screen, because the audit sees only what a person sees.
     private func audit(_ screen: String, downTo lastButton: String, inBothLooks: Bool = true) throws {
-        let button = app.buttons[lastButton]
-        XCTAssertTrue(button.waitForExistence(timeout: 5), screen)
-        for part in 1...6 {
+        XCTAssertTrue(app.buttons[lastButton].waitForExistence(timeout: 5), screen)
+        for part in 1...8 {
             let name = part == 1 ? screen : "\(screen)-\(part)"
-            try auditWhatIsVisible(name)
+            let isLastPart = try audit(part: part, name: name, isEnd: app.buttons[lastButton])
             // The colours don’t depend on the text size, so the largest text is audited in light only.
             if inBothLooks, !hasLargestText {
                 change(to: look == .light ? .dark : .light)
-                try auditWhatIsVisible(name)
+                _ = try audit(part: part, name: name, isEnd: app.buttons[lastButton])
             }
-            if button.isHittable { return }
-            app.swipeUp()
+            if isLastPart { return }
         }
         XCTFail("\(lastButton) can’t be reached on \(screen)")
     }
 
-    private func auditWhatIsVisible(_ screen: String) throws {
-        let name = "\(screen)-\(hasLargestText ? "largest" : look == .dark ? "dark" : "light")"
+    /// The audit tries other text sizes, and then the screen is at its top again. So each part starts from there.
+    private func audit(part: Int, name: String, isEnd button: XCUIElement) throws -> Bool {
+        let name = "\(name)-\(hasLargestText ? "largest" : look == .dark ? "dark" : "light")"
+        for _ in 1..<part { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(hasLook, name)
-        try app.performAccessibilityAudit { issue in
-            self.issues.append("\(name): \(issue.compactDescription) \(issue.element?.description ?? "")")
-            return true
-        }
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+        let isLastPart = button.isHittable
+        try app.performAccessibilityAudit { issue in
+            self.issues.append("\(name): \(issue.compactDescription) \(issue.element?.description ?? "")")
+            return true
+        }
+        return isLastPart
     }
 }
