@@ -20,8 +20,8 @@ import SpeakerProtocol
     /// Why Bluetooth can't be used, or nil. While the system doesn't know, the last answer stays.
     public private(set) var problem: BluetoothProblem?
     public private(set) var advertising = Advertising.stopped
-    /// Runs before each frame of a phone is applied, and not for a refused one. Report the sound until now here:
-    /// the frame can be a pause. Change only the host that it gets.
+    /// Runs once before the frames of one callback are applied, and not if one of them is refused. Report the sound
+    /// until now here, with `change`: a frame can be a pause. The phones may get that state before their answer.
     @ObservationIgnored public var beforeFrames: (@MainActor () -> Void)?
 
     private let radio: any PeripheralRadio
@@ -34,6 +34,9 @@ import SpeakerProtocol
     /// Nil while the speaker is stopped.
     @ObservationIgnored private var name: String?
     private var isOffering: Bool { isReady && name != nil }
+    /// The system has added the service since the last `begin`, and Bluetooth was on all the time. Without it, no phone
+    /// is served: a command that was on the way must not make a stopped speaker loud.
+    @ObservationIgnored private var isServiceThere = false
 
     /// `begin` asks the person for permission, and not this call.
     public convenience init() { self.init(radio: SystemPeripheral()) }
@@ -45,7 +48,7 @@ import SpeakerProtocol
         radio.onWrite = { [weak self] in self?.apply($0) ?? .unlikelyError }
     }
 
-    /// Phones find the speaker by this name. There is room for about ten letters, and the system cuts a longer one.
+    /// Phones find the speaker by this name. The header promises it ten bytes, and doesn't say what happens to more.
     public func begin(name: String) {
         guard self.name == nil else { return }
         self.name = name
@@ -57,7 +60,7 @@ import SpeakerProtocol
         if isOffering { radio.withdraw() }
         name = nil
         advertising = .stopped
-        forgetPhones()
+        forgetOffer()
     }
 
     /// For the speaker's own controls and its battery. The phones hear of it only when the state is another one.
@@ -73,10 +76,11 @@ import SpeakerProtocol
     private func receive(_ event: PeripheralEvent) {
         switch event {
         case .status(let status): follow(status)
-        case .serviceAdded(nil): if isReady, let name { radio.advertise(as: name) }
-        case .advertisingStarted(nil) where isOffering: advertising = .running
-        case .serviceAdded(let error?) where isOffering, .advertisingStarted(let error?) where isOffering:
-            advertising = .failed(code: (error as NSError).code)
+        case .serviceAdded(let error) where isOffering:
+            isServiceThere = error == nil
+            if let error { fail(error) } else if let name { radio.advertise(as: name) }
+        case .advertisingStarted(nil) where isServiceThere: advertising = .running
+        case .advertisingStarted(let error?) where isOffering: fail(error)
         case .subscribed(let phone) where isOffering:
             host.subscribe(phone)
             if !phones.contains(phone) { phones.append(phone) }
@@ -92,8 +96,13 @@ import SpeakerProtocol
     private func follow(_ status: BluetoothStatus) {
         isReady = status == .ready
         if case .blocked(let reason) = status { problem = reason } else if isReady { problem = nil }
-        forgetPhones()
-        if name != nil { offer() }
+        forgetOffer()
+        if name != nil {
+            offer()
+        } else if isReady {
+            // Stopped while Bluetooth was off. "Powered off" only pauses the advertising, and the service stays.
+            radio.withdraw()
+        }
     }
 
     private func offer() {
@@ -101,25 +110,32 @@ import SpeakerProtocol
         if isReady { radio.offerService() }
     }
 
-    /// All frames of one callback or none, as the header of `CBPeripheralManager` asks.
+    private func fail(_ error: any Error) {
+        advertising = .failed(code: (error as NSError).code)
+    }
+
+    /// All frames of one callback or none, as the header of `CBPeripheralManager` asks. A phone may write without
+    /// a subscription. It only misses the states then.
     private func apply(_ writes: [PhoneWrite]) -> CBATTError.Code {
+        guard isServiceThere else { return .unlikelyError }
         // No frame needs a second packet, so nothing may start in the middle.
         guard writes.allSatisfy({ $0.offset == 0 }) else { return .invalidOffset }
-        var next = host
         do {
             // All are read once before, so that the hook doesn't run for a frame that is refused.
             for write in writes { _ = try CommandFrame(data: write.value) }
-            for write in writes {
-                beforeFrames?()
-                try next.receive(write.value, from: write.phone)
-            }
+            beforeFrames?()
+            // The hook may have stopped the speaker.
+            guard isServiceThere else { return .unlikelyError }
+            var next = host
+            for write in writes { try next.receive(write.value, from: write.phone) }
+            host = next
         } catch { return .requestNotSupported }
-        host = next
         sendToEveryPhone()
         return .success
     }
 
     private func read(by phone: UUID, from offset: Int) -> Result<Data, CBATTError> {
+        guard isServiceThere else { return .failure(CBATTError(.unlikelyError)) }
         let state = host.stateFrame(for: phone).data
         guard (0...state.count).contains(offset) else { return .failure(CBATTError(.invalidOffset)) }
         return .success(Data(state.dropFirst(offset)))
@@ -144,7 +160,8 @@ import SpeakerProtocol
         phonesInLine.removeAll { $0 == phone }
     }
 
-    private func forgetPhones() {
+    private func forgetOffer() {
+        isServiceThere = false
         phones.forEach(forget)
         // The notice that there is room again belonged to the queue of before.
         isRadioBusy = false
