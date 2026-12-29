@@ -35,6 +35,9 @@ import SpeakerProtocol
     @ObservationIgnored private var name: String?
     private var isOffering: Bool { isReady && name != nil }
 
+    /// `begin` asks the person for permission, and not this call.
+    public convenience init() { self.init(radio: SystemPeripheral()) }
+
     init(radio: any PeripheralRadio) {
         self.radio = radio
         radio.onEvent = { [weak self] in self?.receive($0) }
