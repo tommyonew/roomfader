@@ -18,8 +18,7 @@ struct Fader: View {
         #if os(iOS)
         TallSlider(fader: self).frame(height: 44)
         #else
-        // Only for the package tests, which run on a Mac.
-        Slider(value: Binding(get: { position }, set: { move($0) }), in: range) { Text(name) }
+        MacSlider(fader: self).frame(height: 28)
         #endif
     }
 
