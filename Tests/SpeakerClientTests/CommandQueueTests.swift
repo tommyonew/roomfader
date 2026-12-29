@@ -256,3 +256,38 @@ private func writeAll(_ queue: inout CommandQueue) -> [SpeakerCommand] {
         #expect(queue.takeNext() == nil)
     }
 }
+
+/// More than 255 commands on one connection.
+@Suite struct NumberTests {
+    @Test func anAnswerReachesBackAcrossTheStartOfTheNumbers() {
+        var queue = CommandQueue(firstState: quiet)
+        for _ in 1...253 { send(volume(41), on: &queue) }
+        queue.receive(received(253, volume: 41))
+        send(volume(50), .setPlaying(true), gain(.bass, 6), gain(.treble, 3), on: &queue)
+        #expect(queue.oldestInFlight?.value == 254)
+
+        queue.receive(received(1, volume: 25))
+        #expect(queue.shown == received(0, volume: 25, Equalizer(mid: 2, treble: 3)).state)
+        #expect(queue.oldestInFlight?.value == 2)
+    }
+
+    /// The speaker names its last answer again whenever something changes on its side. Here that is 1,
+    /// and 2 to 255 are on their way. A new command with the number 1 would look answered at once.
+    @Test func aNumberIsNotUsedAgainWhileAStateCanStillNameIt() throws {
+        var queue = CommandQueue(firstState: quiet)
+        send(.setPlaying(true), on: &queue)
+        queue.receive(received(1, volume: 30, isPlaying: true))
+        for _ in 2...255 { send(volume(41), on: &queue) }
+        queue.add(volume(60))
+        #expect(queue.takeNext() == nil)
+
+        queue.receive(received(1, volume: 25, isPlaying: true))
+        #expect(queue.shown.volume.percent == 60)
+        #expect(queue.oldestInFlight?.value == 2)
+        #expect(queue.takeNext() == nil)
+
+        queue.receive(received(2, volume: 41, isPlaying: true))
+        #expect(try queue.takeNext() == frame(1, volume(60)))
+        #expect(queue.oldestInFlight?.value == 3)
+    }
+}
