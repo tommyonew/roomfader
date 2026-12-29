@@ -24,6 +24,17 @@ import XCTest
         connect()
     }
 
+    /// Drags towards an end and tells where the slider stopped. That can be before the end: during the first drag
+    /// after the launch, touches arrive in jumps, and a plain UISlider also stopped at 97 of 100.
+    private func drag(_ name: String, to end: Double, line: UInt = #line) -> String {
+        let slider = app.sliders[name]
+        let before = slider.value as? String
+        slider.adjust(toNormalizedSliderPosition: end)
+        let after = slider.value as? String
+        XCTAssertNotEqual(after, before, "\(name) did not move", line: line)
+        return after ?? "nothing"
+    }
+
     private func expectValue(_ value: String, of element: XCUIElement, line: UInt = #line) {
         let hasValue = NSPredicate(format: "value == %@", value)
         let wait = XCTNSPredicateExpectation(predicate: hasValue, object: element)
@@ -35,10 +46,9 @@ import XCTest
         app.buttons["Find speakers"].expectToExist(within: 10)
         connect()
         expectValue("30 percent", of: app.sliders["Volume"])
-        app.sliders["Volume"].adjust(toNormalizedSliderPosition: 1)
-        expectValue("100 percent", of: app.sliders["Volume"])
+        let volume = drag("Volume", to: 1)
         connectAgain()
-        expectValue("100 percent", of: app.sliders["Volume"])
+        expectValue(volume, of: app.sliders["Volume"])
     }
 
     func test_dropAndComeBack() {
@@ -65,23 +75,19 @@ import XCTest
         connect()
         XCTAssertTrue(app.buttons["Flat"].isSelected)
         app.buttons["Punch"].tap()
-        for (band, gain) in [
-            ("Bass", "plus 6 decibels"), ("Low mid", "plus 1 decibel"), ("Mid", "minus 1.5 decibels"),
-            ("High mid", "plus 2 decibels"), ("Treble", "plus 4 decibels"),
-        ] {
-            expectValue(gain, of: app.sliders[band])
-        }
+        let bands = [
+            ("Bass", "plus 6 decibels", 0), ("Low mid", "plus 1 decibel", 1), ("Mid", "minus 1.5 decibels", 0),
+            ("High mid", "plus 2 decibels", 1), ("Treble", "plus 4 decibels", 0),
+        ] as [(name: String, punch: String, end: Double)]
+        for band in bands { expectValue(band.punch, of: app.sliders[band.name]) }
         XCTAssertTrue(app.buttons["Punch"].isSelected)
         XCTAssertFalse(app.buttons["Flat"].isSelected)
 
-        let ends = [("Bass", 0.0), ("Low mid", 1), ("Mid", 0), ("High mid", 1), ("Treble", 0)]
-        for (band, end) in ends { app.sliders[band].adjust(toNormalizedSliderPosition: end) }
+        let values = bands.map { drag($0.name, to: $0.end) }
         app.buttons["Play"].tap()
         app.buttons["Pause"].expectToExist()
         connectAgain()
-        for (band, end) in ends {
-            expectValue(end == 0 ? "minus 12 decibels" : "plus 12 decibels", of: app.sliders[band])
-        }
+        for (band, value) in zip(bands, values) { expectValue(value, of: app.sliders[band.name]) }
         XCTAssertFalse(app.buttons["Punch"].isSelected)
         XCTAssertEqual(app.buttons["Pause"].value as? String, "Playing")
     }
