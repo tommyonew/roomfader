@@ -1,8 +1,10 @@
+import Accelerate
 import Foundation
 import SpeakerProtocol
 @testable import SpeakerAudio
 
 let second = 48_000
+let raised = Equalizer(bass: 12, lowMid: 12, mid: 12, highMid: 12, treble: 12)
 
 /// One second of a sine. A whole number of hertz fits into it, so it repeats without a step.
 func tone(_ hertz: Int, amplitude: Double = 0.2) -> [Float] {
@@ -19,6 +21,11 @@ func amplitude(of hertz: Int, in samples: [Float]) -> Double {
     }
     return 2 * (sine * sine + cosine * cosine).squareRoot() / Double(samples.count)
 }
+
+func peak(of samples: [Float]) -> Double { Double(vDSP.maximumMagnitude(samples)) }
+
+/// The level of a whole sound, whatever its frequencies are.
+func level(of samples: [Float]) -> Double { Double(vDSP.rootMeanSquare(samples)) }
 
 func decibels(_ ratio: Double) -> Double { 20 * log10(ratio) }
 

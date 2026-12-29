@@ -3,7 +3,6 @@ import Testing
 @testable import SpeakerAudio
 
 private let limit = 0.001
-private let raised = Equalizer(bass: 12, lowMid: 12, mid: 12, highMid: 12, treble: 12)
 private let lowered = Equalizer(bass: -12, lowMid: -12, mid: -12, highMid: -12, treble: -12)
 
 /// A change while the music plays is a short slide and not a jump.

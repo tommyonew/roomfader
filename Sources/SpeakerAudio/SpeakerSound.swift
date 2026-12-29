@@ -25,6 +25,10 @@ public enum SoundError: Error, Equatable {
     private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)
     private let playback = Playback()
 
+    public convenience init(output: Output = .loudspeaker) {
+        self.init(output: output, loop: Music.loop())
+    }
+
     init(output: Output, loop: [Float]) {
         self.output = output
         self.loop = loop
