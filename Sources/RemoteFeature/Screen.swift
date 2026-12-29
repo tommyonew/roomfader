@@ -11,14 +11,10 @@ enum Screen: Equatable {
         case .idle: .message(.welcome)
         case .searching(let found, let failure): .list(found, problem: failure?.reason)
         case .connecting(let speaker): .message(.connecting(to: speaker.name))
-        case .connected(let speaker, _): .remote(Remote(name: speaker.name))
-        case .reconnecting(let speaker, _, _): .remote(Remote(name: speaker.name))
+        case .connected(let speaker, _): .remote(Remote(name: speaker.name, speaker: .nothing, attempt: nil))
+        case .reconnecting(let speaker, _, _): .remote(Remote(name: speaker.name, speaker: .nothing, attempt: nil))
         case .lost(let speaker): .message(.lost(speaker.name))
         case .blocked(let problem): .message(.blocked(problem))
         }
     }
-}
-
-struct Remote: Equatable {
-    let name: String
 }
