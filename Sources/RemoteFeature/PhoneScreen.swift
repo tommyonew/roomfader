@@ -12,6 +12,7 @@ public struct PhoneScreen: View {
 
     public var body: some View {
         let screen = Screen(session.state)
+        // Without a fade: the buttons of a screen that fades in take no touches yet, and a quick tap gets lost.
         Group {
             switch screen {
             case .message(let message):
