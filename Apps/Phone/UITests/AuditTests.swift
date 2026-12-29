@@ -105,6 +105,7 @@ import XCTest
         picture.lifetime = .keepAlways
         add(picture)
         let isLastPart = button.isHittable
+        noteSmallTargets(name)
         // These two try other text sizes, and then a scrolled screen is at its top again. In one go with the
         // others, the contrast is measured in the wrong places. So they come last, and each part starts at the top.
         let withOtherSizes: XCUIAccessibilityAuditType = [.dynamicType, .textClipped]
@@ -120,6 +121,14 @@ import XCTest
             let element = issue.element?.description ?? "an element without a name"
             self.issues.append("\(name): \(issue.compactDescription), \(element)")
             return true
+        }
+    }
+
+    /// Apple's audit accepts targets that are smaller than 44 points.
+    private func noteSmallTargets(_ name: String) {
+        for control in app.buttons.allElementsBoundByIndex + app.sliders.allElementsBoundByIndex {
+            let size = control.frame.size
+            if min(size.width, size.height) < 44 { issues.append("\(name): \(control) has only \(size)") }
         }
     }
 
