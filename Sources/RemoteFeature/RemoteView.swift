@@ -72,7 +72,7 @@ struct RemoteView: View {
             }
             Fader(
                 name: "Volume", spoken: remote.speaker.volume.spoken,
-                position: Double(remote.speaker.volume.percent), range: 0...100
+                position: Double(remote.speaker.volume.percent), range: 0...100, step: 5
             ) { send(.setVolume(Volume(position: $0))) }
         }
     }

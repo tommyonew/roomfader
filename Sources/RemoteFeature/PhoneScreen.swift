@@ -12,7 +12,7 @@ public struct PhoneScreen: View {
 
     public var body: some View {
         let screen = Screen(session.state)
-        ZStack {
+        Group {
             switch screen {
             case .message(let message):
                 MessageView(message: message, perform: perform).id(screen.id)
@@ -24,8 +24,6 @@ public struct PhoneScreen: View {
                 RemoteView(remote: remote, send: session.send, disconnect: session.disconnect)
             }
         }
-        .background(Paint.background)
-        .animation(.easeOut(duration: 0.2), value: screen.id)
         .tint(Paint.accent)
     }
 
