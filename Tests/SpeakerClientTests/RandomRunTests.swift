@@ -59,6 +59,8 @@ private enum Event: Hashable {
     private func comeToRest() async {
         speaker.isInReach = true
         switchBluetooth(off: false)
+        // A try that is almost out of time may still fail. The person acts after that.
+        await clock.advance(by: .seconds(20))
         stayConnected()
         await clock.advance(by: .seconds(20))
         #expect(session.state == .connected(to: speaker.nearby, showing: speaker.state), "seed \(seed)")
