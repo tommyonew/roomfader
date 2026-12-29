@@ -5,8 +5,7 @@ import CoreBluetooth
 @MainActor protocol CentralRadio: AnyObject {
     var onEvent: ((CentralEvent) -> Void)? { get set }
 
-    /// The first call makes the manager, and the system may then ask the person for permission.
-    /// This is the only call that is allowed before Bluetooth is ready.
+    /// Makes the manager, and the system may then ask for permission. Only this call may come before Bluetooth is on.
     func turnOn()
     func scan()
     func stopScan()
@@ -34,11 +33,9 @@ enum LinkOrder: Equatable {
 
 /// The answers on a connection. After an error, the lists are empty and the value is nil.
 enum LinkNews {
-    case services([CBUUID])
-    case characteristics([CBUUID])
+    case services([CBUUID]), characteristics([CBUUID]), servicesRemoved([CBUUID])
     case subscribed(Bool)
     /// A notification or the answer to a read. CoreBluetooth doesn't say which.
     case value(Data?)
     case written((any Error)?)
-    case servicesRemoved([CBUUID])
 }

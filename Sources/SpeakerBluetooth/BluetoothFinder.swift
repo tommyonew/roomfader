@@ -14,6 +14,11 @@ import SpeakerClient
     /// One for each speaker. They stay after a reset, because an old goodbye can still arrive.
     private var lines: [UUID: SpeakerLine<BluetoothLink>] = [:]
 
+    /// The first search asks the person for permission, and not this call.
+    public convenience init() {
+        self.init(radio: SystemCentral())
+    }
+
     init(radio: any CentralRadio) {
         self.radio = radio
         radio.onEvent = { [weak self] in self?.receive($0) }
