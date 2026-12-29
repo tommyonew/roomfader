@@ -55,7 +55,7 @@ import SpeakerClient
         case .heard(let id, let advertisedName, let cachedName):
             if let advertisedName { advertisedNames[id] = advertisedName }
             list(NearbySpeaker(id: id, name: advertisedNames[id] ?? cachedName ?? "Speaker"))
-        case .connected(let id): take(lines[id]?.connected(), to: id)
+        case .connected(let id): if isReady { take(lines[id]?.connected(), to: id) }
         case .goodbye(let id): take(lines[id]?.goodbye(), to: id)
         case .news(let news, let id): lines[id]?.connectedLink?.receive(news)
         }

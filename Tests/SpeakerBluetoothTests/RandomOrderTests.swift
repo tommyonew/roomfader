@@ -41,7 +41,7 @@ import Testing
 
     func play() {
         radio.switchTo(.ready)
-        for _ in 0..<80 {
+        for _ in 0..<200 {
             switch random.next(below: 12) {
             case 0...4: radio.deliverNext()
             case 5...7: radio.somethingHappens()

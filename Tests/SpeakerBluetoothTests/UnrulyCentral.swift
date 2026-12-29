@@ -153,9 +153,9 @@ import Testing
         }
     }
 
-    /// The bytes of a state name the link, so that a test can see whose state it was. One of eight steps fails.
+    /// The bytes of a state name the link, so that a test can see whose state it was. One of four steps fails.
     private func answer(_ order: LinkOrder) {
-        let isGood = isCalm || random.chance(7, of: 8)
+        let isGood = isCalm || random.chance(3, of: 4)
         if !isGood { failedSteps += 1 }
         let error: any Error = random.chance(1, of: 2) ? CBATTError(.requestNotSupported) : CBError(.notConnected)
         let news: LinkNews = switch order {
