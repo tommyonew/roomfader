@@ -97,7 +97,7 @@ No test can answer them. Write down what happens, also when it is fine.
 - Is a speaker still in the list after its app was closed?
 - After quitting and opening the Mac app, does the first drag on the iPhone work at once?
 - VoiceOver on the iPhone: does it say a change of the screen, the names and the values, and do swipes move a slider?
-- VoiceOver on the Mac: does it say the new value after each step?
+- VoiceOver on the Mac, at the volume: does it say "Volume", "30 percent" and that it is a slider? And the new value after each step?
 - Do the numbers on the iPhone and on the Mac agree for the volume, each band and the battery?
 - Is the filled part of each slider of the Mac green, and do its keys work?
 - Close the window of the Mac app during music. Does the music fade out without a click?
