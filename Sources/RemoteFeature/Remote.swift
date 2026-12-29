@@ -17,5 +17,15 @@ struct Remote: Equatable {
     /// Found by its gains, because the speaker doesn't know presets. Nil for a setting of the person's own.
     var preset: Preset? { Preset(speaker.equalizer) }
 
-    var playOrPause: SpeakerCommand { .setPlaying(!speaker.isPlaying) }
+    var playButton: PlayButton {
+        PlayButton(label: "", value: "", symbol: "", command: .setPlaying(speaker.isPlaying))
+    }
+}
+
+struct PlayButton: Equatable {
+    let label: String
+    /// What the speaker does now. The label says what the button will do.
+    let value: String
+    let symbol: String
+    let command: SpeakerCommand
 }

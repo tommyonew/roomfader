@@ -45,9 +45,10 @@ private func remote(_ state: SessionState) -> Remote? {
         #expect(remote(.reconnecting(to: kitchen, last: speaker(equalizer), attempt: 1))?.preset == preset)
     }
 
-    @Test func theButtonAsksForTheOpposite() {
-        #expect(remote(.connected(to: kitchen, showing: speaker()))?.playOrPause == .setPlaying(true))
-        let playing = SessionState.connected(to: kitchen, showing: speaker(isPlaying: true))
-        #expect(remote(playing)?.playOrPause == .setPlaying(false))
+    @Test func theButtonAsksForTheOppositeAndSaysWhatIsNow() {
+        let paused = remote(.connected(to: kitchen, showing: speaker()))?.playButton
+        #expect(paused == PlayButton(label: "Play", value: "Paused", symbol: "play.fill", command: .setPlaying(true)))
+        let playing = remote(.connected(to: kitchen, showing: speaker(isPlaying: true)))?.playButton
+        #expect(playing == PlayButton(label: "Pause", value: "Playing", symbol: "pause.fill", command: .setPlaying(false)))
     }
 }
