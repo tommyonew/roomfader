@@ -27,6 +27,4 @@ enum PeripheralEvent {
     case readyToSend
 }
 
-struct PhoneWrite {
-    let phone: UUID, offset: Int, value: Data
-}
+struct PhoneWrite { let phone: UUID, offset: Int, value: Data }
