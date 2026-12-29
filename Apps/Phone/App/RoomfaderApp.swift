@@ -1,4 +1,6 @@
 import RemoteFeature
+import Foundation
+import SpeakerBluetooth
 import SpeakerClient
 import SpeakerSimulator
 import SwiftUI
@@ -10,8 +12,18 @@ import SwiftUI
         let arguments = LaunchArguments()
         let speaker = SimulatedSpeaker()
         let finder = makeFinder(with: speaker)
-        session = SpeakerSession(finder: arguments.rename(finder), clock: arguments.clock)
+        let timing = arguments.commandsToTime.map { count in
+            let start = ContinuousClock.now
+            return CommandTiming(count: count) { ContinuousClock.now - start }
+        }
+        let renamed = arguments.rename(finder)
+        let session = SpeakerSession(
+            finder: timing.map { TimedFinder(renamed, timing: $0) } ?? renamed, clock: arguments.clock
+        )
+        timing?.send = { [weak session] in session?.send($0) }
+        timing?.report = save
         arguments.apply(to: speaker, and: finder)
+        self.session = session
     }
 
     var body: some Scene {
@@ -19,7 +31,21 @@ import SwiftUI
     }
 }
 
-/// The only place that decides where speakers come from.
+/// The only place that decides where speakers come from. The iOS Simulator has no Bluetooth.
 @MainActor private func makeFinder(with speaker: SimulatedSpeaker) -> SimulatedFinder {
+    #if targetEnvironment(simulator)
     SimulatedFinder(speaker: speaker)
+    #else
+    SimulatedFinder(speaker: speaker, radio: BluetoothFinder())
+    #endif
+}
+
+/// Into the console, and into a file that `xcrun devicectl device copy from` can fetch.
+@MainActor private func save(_ report: String) {
+    print(report)
+    do {
+        try Data(report.utf8).write(to: .documentsDirectory.appending(path: "command-times.txt"))
+    } catch {
+        print("The times are only here, because the file can't be written: \(error)")
+    }
 }
