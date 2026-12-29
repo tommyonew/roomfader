@@ -26,13 +26,20 @@ import XCTest
 
     /// Drags towards an end and tells where the slider stopped. That can be before the end: during the first drag
     /// after the launch, touches arrive in jumps, and a plain UISlider also stopped at 97 of 100.
-    private func drag(_ name: String, to end: Double, line: UInt = #line) -> String {
+    @discardableResult private func drag(_ name: String, to end: Double, line: UInt = #line) -> String {
         let slider = app.sliders[name]
-        let before = slider.value as? String
+        let before = number(in: slider)
         slider.adjust(toNormalizedSliderPosition: end)
-        let after = slider.value as? String
-        XCTAssertNotEqual(after, before, "\(name) did not move", line: line)
-        return after ?? "nothing"
+        let after = number(in: slider)
+        XCTAssertTrue(end == 0 ? after < before : after > before, "\(name): \(before) to \(after)", line: line)
+        return slider.value as? String ?? "nothing"
+    }
+
+    /// "minus 1.5 decibels" is -1.5. A text without a number gives nan, and with that every comparison fails.
+    private func number(in slider: XCUIElement) -> Double {
+        let words = (slider.value as? String ?? "").split(separator: " ")
+        let amount = words.compactMap { Double($0) }.first ?? .nan
+        return words.first == "minus" ? -amount : amount
     }
 
     private func expectValue(_ value: String, of element: XCUIElement, line: UInt = #line) {
@@ -45,8 +52,11 @@ import XCTest
         launch()
         app.buttons["Find speakers"].expectToExist(within: 10)
         connect()
+        app.staticTexts["Simulated speaker"].expectToExist()
         expectValue("30 percent", of: app.sliders["Volume"])
         let volume = drag("Volume", to: 1)
+        // Far from the first step. The session answers each one, and none of these answers may end the drag.
+        XCTAssertGreaterThan(number(in: app.sliders["Volume"]), 50)
         connectAgain()
         expectValue(volume, of: app.sliders["Volume"])
     }

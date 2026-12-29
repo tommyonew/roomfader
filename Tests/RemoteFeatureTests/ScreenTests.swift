@@ -39,6 +39,7 @@ private func buttons(_ message: Message?) -> [String]? { message?.actions.map(\.
     @Test func namesTheSpeakerWhileConnecting() {
         let connecting = message(.connecting(to: kitchen))
         #expect(connecting?.title == "Connecting to Kitchen")
+        #expect(connecting?.text == "This takes a few seconds.")
         #expect(connecting?.isBusy == true)
         #expect(buttons(connecting) == ["Cancel"])
     }

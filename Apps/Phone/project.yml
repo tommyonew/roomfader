@@ -33,7 +33,7 @@ targets:
   RoomfaderTests:
     type: bundle.unit-test
     platform: iOS
-    sources: Tests
+    sources: [Tests, App/LaunchArguments.swift]
     dependencies:
       - package: RoomfaderKit
         product: PhoneKit

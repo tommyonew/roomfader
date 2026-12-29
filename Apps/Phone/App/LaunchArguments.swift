@@ -10,7 +10,8 @@ import SpeakerSimulator
 ///     -speakerName "A long name"  the simulated speaker has this name
 ///     -clockSpeed 4               the waits of the session take a quarter of their time
 @MainActor struct LaunchArguments {
-    private let values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    /// A test gives its own.
+    var values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
 
     var clock: any Clock<Duration> {
         guard let speed = (values["clockSpeed"] as? String).flatMap(Int.init) else { return ContinuousClock() }
