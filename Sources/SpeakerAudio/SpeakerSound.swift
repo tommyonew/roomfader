@@ -14,7 +14,7 @@ public enum SoundError: Error, Equatable {
         case memory
     }
 
-    public static let sampleRate = 48_000
+    public nonisolated static let sampleRate = 48_000
     private static let widthInOctaves: Float = 1.5
     private static let framesPerRender: AVAudioFrameCount = 512
     private static let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1)
