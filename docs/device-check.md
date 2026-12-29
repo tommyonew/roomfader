@@ -23,7 +23,7 @@ This needs Xcode and XcodeGen (`xcodegen --version`). Each command below starts 
 
 1. In Xcode, under Settings, Accounts: sign in with an Apple account. A free one is enough.
 2. `(cd Apps/Phone && xcodegen generate)`, then open `Apps/Phone/Roomfader.xcodeproj`.
-3. Choose the project, the target `Roomfader`, "Signing & Capabilities", and your team. Xcode writes the id of the team into the project: `grep -m 1 DEVELOPMENT_TEAM Apps/Phone/Roomfader.xcodeproj/project.pbxproj` shows it.
+3. Choose the project, the target `Roomfader`, "Signing & Capabilities", and your team. Xcode writes the id of the team into the project: `grep -m 1 DEVELOPMENT_TEAM Apps/Phone/Roomfader.xcodeproj/project.pbxproj` shows it. A red error about the identifier is normal until step 5.
 4. Write a file `Apps/Phone/Local.xcconfig` with this id and a prefix of your own. Git ignores it.
 
    ```text
@@ -37,7 +37,7 @@ This needs Xcode and XcodeGen (`xcodegen --version`). Each command below starts 
 8. In Xcode, choose the iPhone and press Run. If the iPhone refuses to open the app, trust your account there under Settings, General, VPN & Device Management.
 9. Press Stop in Xcode, and unplug the cable. From now on, open the app by its icon.
 
-With a free account, the app stops opening after seven days. Then press Run again.
+With a free account, the app stops opening after seven days. Then connect the cable and press Run again.
 
 **The iPhone, each time**
 
@@ -65,7 +65,7 @@ Write `passed`, or what happened instead. Write `not done` if you left one out.
 
 The app measures from the write of a command to the state that names its number. It sends the next command when the answer is there. The volume goes to 20 percent for this. The iPhone lies one metre from the Mac, and nobody touches it.
 
-`xcrun devicectl list devices` shows the id of the iPhone. The name of the app is your prefix with `.roomfader` behind it, for example `com.yourname.roomfader`.
+Unlock the iPhone, and connect the cable again or use the same Wi-Fi as the Mac. `xcrun devicectl list devices` shows the id of the iPhone. The name of the app is your prefix with `.roomfader` behind it, for example `com.yourname.roomfader`.
 
 ```bash
 xcrun devicectl device process launch --console --terminate-existing \
