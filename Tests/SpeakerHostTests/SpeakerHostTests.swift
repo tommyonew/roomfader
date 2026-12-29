@@ -21,7 +21,7 @@ private func number(_ value: UInt8) throws -> CommandNumber {
         #expect(host.stateFrame(for: .red).data == Data([1, 0, 0, 30, 100, 0, 0, 0, 0, 0]))
     }
 
-    /// The commands and their bytes are the examples of SPEC 3.4. The last two show that the
+    /// The bytes are typed in from the tables of SPEC 3.1 and 3.2.
     /// number is the last one, not the highest.
     @Test func answersACommandWithItsNumber() throws {
         var host = SpeakerHost<Phone>()

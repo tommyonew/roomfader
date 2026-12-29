@@ -37,7 +37,7 @@ public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
     }
 
     /// The caller measures the sound, because the speaker has no clock. A paused speaker loses nothing,
-    /// so the sound before a pause has to be reported before the command to pause.
+    /// so report the sound before each command, from a phone or from its own controls: any of them can be a pause.
     public mutating func drainBattery(afterPlayingFor duration: Duration) {
         guard state.isPlaying else { return }
         soundSinceLastPercent += duration
