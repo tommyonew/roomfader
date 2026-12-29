@@ -61,6 +61,14 @@ import UIKit
         #expect(remote.sent.isEmpty)
     }
 
+    /// A share of the track, not a value: 0.5 is 0 decibels, in the middle.
+    @Test func theColourOfABandBeginsInTheMiddle() throws {
+        guard #available(iOS 26, *) else { return }
+        let remote = ShownRemote(volume: 30, bass: 3)
+        #expect(try remote.slider("Bass").trackConfiguration?.neutralValue == 0.5)
+        #expect(try remote.slider("Volume").trackConfiguration == nil)
+    }
+
     @Test func aDragSendsEachOfItsValues() throws {
         let remote = ShownRemote()
         let bass = try remote.slider("Bass")
