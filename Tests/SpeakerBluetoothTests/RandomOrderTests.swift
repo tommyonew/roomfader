@@ -7,7 +7,7 @@ import Testing
 @MainActor @Suite(.timeLimit(.minutes(1))) struct RandomOrderTests {
     @Test func noCallbackEverReachesTheLinkOfAnotherConnection() {
         var states = 0, silentCancels = 0, lateGoodbyes = 0
-        for seed in UInt64(1)...500 {
+        for seed in UInt64(1)...2000 {
             let run = RandomOrder(seed: seed)
             run.play()
             states += run.stateCount
@@ -16,8 +16,8 @@ import Testing
         }
         // Without these, the runs would prove little.
         #expect(states > 1000)
-        #expect(silentCancels > 200)
-        #expect(lateGoodbyes > 200)
+        #expect(silentCancels > 500)
+        #expect(lateGoodbyes > 1000)
     }
 }
 

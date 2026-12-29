@@ -69,7 +69,7 @@ import Testing
                 answer(unanswered.removeFirst())
             } else if !isCalm, random.chance(1, of: 4) {
                 enqueue(.goodbye(kitchen.id))
-                phase = .cancelled(saysDisconnected: random.chance(1, of: 2))
+                phase = .cancelled(saysDisconnected: !isConnectionStillReported && random.chance(1, of: 2))
             }
         case .over, .cancelled: break
         }
