@@ -1,0 +1,21 @@
+import Foundation
+import SpeakerProtocol
+
+/// What a speaker does with the commands of its phones and with its own controls.
+public struct SpeakerHost<Phone: Hashable & Sendable>: Sendable {
+    public private(set) var state = SpeakerState(
+        volume: Volume(percent: 0), equalizer: .flat, isPlaying: false, battery: Battery(percent: 0)
+    )
+
+    public init() {}
+
+    /// Applies the frame of a command, or refuses it and changes nothing.
+    public mutating func receive(_ data: Data, from phone: Phone) throws(FrameError) {}
+
+    /// The speaker's own controls come in here. They have no number.
+    public mutating func apply(_ command: SpeakerCommand) {}
+
+    public func stateFrame(for phone: Phone) -> StateFrame {
+        StateFrame(acknowledged: nil, state: state)
+    }
+}
