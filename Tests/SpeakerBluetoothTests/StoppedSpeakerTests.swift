@@ -24,7 +24,10 @@ private let play: [UInt8] = [1, 9, 4, 1]
     }
 
     private func expectNobodyIsServed() {
+        var hookRuns = 0
+        speaker.beforeFrames = { hookRuns += 1 }
         for frame in [volume95, play] { #expect(radio.write(frame) == .unlikelyError) }
+        #expect(hookRuns == 0)
         #expect(radio.onRead(red, 0) == .failure(CBATTError(.unlikelyError)))
         #expect(speaker.state == SpeakerHost<UUID>().state)
         #expect(radio.newStates() == [])
