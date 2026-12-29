@@ -1,19 +1,21 @@
 import SpeakerClient
 import SpeakerProtocol
 
+/// The values and controls of one speaker.
 struct Remote: Equatable {
     let name: String
     let speaker: SpeakerState
+    /// Which of the five tries it is, or nil while the phone is connected.
     let attempt: Int?
 
-    var isLocked: Bool { false }
-    var status: String { "" }
-    var preset: Preset? { nil }
-    var playOrPause: SpeakerCommand { .setPlaying(speaker.isPlaying) }
-}
+    var isLocked: Bool { attempt != nil }
 
-extension SpeakerState {
-    static let nothing = SpeakerState(
-        volume: Volume(percent: 0), equalizer: .flat, isPlaying: false, battery: Battery(percent: 0)
-    )
+    var status: String {
+        attempt.map { "Reconnecting, try \($0) of 5" } ?? "Connected"
+    }
+
+    /// Found by its gains, because the speaker doesn't know presets. Nil for a setting of the person's own.
+    var preset: Preset? { Preset(speaker.equalizer) }
+
+    var playOrPause: SpeakerCommand { .setPlaying(!speaker.isPlaying) }
 }

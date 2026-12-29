@@ -11,8 +11,9 @@ enum Screen: Equatable {
         case .idle: .message(.welcome)
         case .searching(let found, let failure): .list(found, problem: failure?.reason)
         case .connecting(let speaker): .message(.connecting(to: speaker.name))
-        case .connected(let speaker, _): .remote(Remote(name: speaker.name, speaker: .nothing, attempt: nil))
-        case .reconnecting(let speaker, _, _): .remote(Remote(name: speaker.name, speaker: .nothing, attempt: nil))
+        case .connected(let speaker, let shown): .remote(Remote(name: speaker.name, speaker: shown, attempt: nil))
+        case .reconnecting(let speaker, let last, let attempt):
+            .remote(Remote(name: speaker.name, speaker: last, attempt: attempt))
         case .lost(let speaker): .message(.lost(speaker.name))
         case .blocked(let problem): .message(.blocked(problem))
         }
