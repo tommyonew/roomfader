@@ -124,6 +124,17 @@ private final class TestLine {
         #expect(line.goodbye() == .end(.next))
     }
 
+    /// The first goodbye comes while nobody waits. The connection of the second link is still not over.
+    @Test func anEmptyLineIsNotFreeAfterTheFirstOfTwoGoodbyes() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        _ = line.open(.new, isOver: true)
+        _ = line.close(.new)
+        #expect(line.goodbye() == nil)
+        #expect(!line.open(.next, isOver: false))
+        #expect(line.goodbye() == .connect)
+    }
+
     /// The headers don't promise a goodbye for an attempt that never connected. When the new link is connected,
     /// the old goodbye can't come any more, because the callbacks keep their order.
     @Test func aGoodbyeThatNeverCameHidesNoDrop() {
