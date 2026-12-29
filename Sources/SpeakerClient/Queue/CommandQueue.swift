@@ -2,6 +2,10 @@ import SpeakerProtocol
 
 /// The commands of one connection. A new connection gets a new queue, so nothing old is ever sent.
 public struct CommandQueue: Sendable {
+    /// One less than there are numbers. A state can still name every unanswered command and the last
+    /// answered one, so a new command must not get any of these numbers.
+    private static let openLimit = 254
+
     private var lastState: SpeakerState
     private var unanswered: [CommandFrame] = []
     private var waiting: [SpeakerCommand] = []
@@ -36,9 +40,9 @@ public struct CommandQueue: Sendable {
         }
     }
 
-    /// The next command to write, or nil while a write is under way or nothing waits.
+    /// The next command to write, or nil while a write is under way, nothing waits or no number is free.
     public mutating func takeNext() -> CommandFrame? {
-        guard numberBeingWritten == nil, !waiting.isEmpty else { return nil }
+        guard numberBeingWritten == nil, !waiting.isEmpty, unanswered.count < Self.openLimit else { return nil }
         let frame = CommandFrame(number: nextNumber, command: waiting.removeFirst())
         unanswered.append(frame)
         numberBeingWritten = nextNumber
