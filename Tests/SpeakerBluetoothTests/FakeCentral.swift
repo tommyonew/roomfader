@@ -33,6 +33,15 @@ let bath = NearbySpeaker(id: UUID(), name: "Bath")
         onEvent?(event)
     }
 
+    /// Everything until the link is subscribed and has asked for the state.
+    func finishOpening() {
+        report(.connected(kitchen.id))
+        report(.news(.services([.speakerService]), from: kitchen.id))
+        report(.news(.characteristics([.command, .state]), from: kitchen.id))
+        report(.news(.subscribed(true), from: kitchen.id))
+        calls = []
+    }
+
     func turnOn() { calls.append(.turnOn) }
     func scan() { note(.scan) }
     func stopScan() { note(.stopScan) }

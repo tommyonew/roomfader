@@ -36,12 +36,8 @@ private struct StoppedClock: Clock {
 
     private func connect() {
         session.connect(to: kitchen)
-        radio.report(.connected(kitchen.id))
-        radio.report(.news(.services([.speakerService]), from: kitchen.id))
-        radio.report(.news(.characteristics([.command, .state]), from: kitchen.id))
-        radio.report(.news(.subscribed(true), from: kitchen.id))
+        radio.finishOpening()
         radio.report(.news(.value(Data([1, 0, 0, 30, 100, 0, 0, 0, 0, 0])), from: kitchen.id))
-        _ = radio.newCalls()
     }
 
     private func speaker(volume: Int) -> SpeakerState {

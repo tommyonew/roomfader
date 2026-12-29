@@ -61,7 +61,9 @@ struct SpeakerLine<Link: Equatable> {
         return link
     }
 
-    /// A connection is over, or an attempt has failed.
+    /// A connection is over, or an attempt has failed. While an old goodbye can still come, a failure of the new
+    /// attempt looks the same and is taken for it. Then the time limit of the session ends the try, so it is late,
+    /// but no link ever hears of an end that was not its own. The headers call such a failure atypical.
     mutating func goodbye() -> Step? {
         let isLate = lateGoodbyes > 0
         if isLate { lateGoodbyes -= 1 }
