@@ -38,6 +38,12 @@ class ReadyTest(unittest.TestCase):
     def test_a_blocked_slice_stops_only_what_is_behind_it(self) -> None:
         self.assertEqual(ready(PLAN, progress(S01="done", S02="todo", S03="blocked", S04="todo")), ["S02"])
 
+    def test_a_slice_waits_for_all_its_needs(self) -> None:
+        plan = PLAN.replace("| End | S03 |", "| End | S02, S03 |")
+        for s02, s03, expected in (("done", "todo", ["S03"]), ("todo", "done", ["S02"]), ("done", "done", ["S04"])):
+            with self.subTest(S02=s02, S03=s03):
+                self.assertEqual(ready(plan, progress(S01="done", S02=s02, S03=s03, S04="todo")), expected)
+
     def test_refuses_a_circle(self) -> None:
         circle = PLAN.replace("| S01 | Base | - |", "| S01 | Base | S04 |")
         with self.assertRaisesRegex(GraphError, "circle.*S01"):
@@ -51,6 +57,11 @@ class ReadyTest(unittest.TestCase):
         same = PLAN.replace("`Side`", "`Chain`")
         with self.assertRaisesRegex(GraphError, "S03 and S02 both own Chain"):
             ready(same, progress(S01="done", S02="todo", S03="todo", S04="todo"))
+
+    def test_compares_every_path_of_every_pair(self) -> None:
+        far_apart = PLAN.replace("| End | S03 |", "| End | S01 |").replace("`App`", "`Side`")
+        with self.assertRaisesRegex(GraphError, "S02 and S04 both own Side"):
+            ready(far_apart, progress(S01="done", S02="todo", S03="todo", S04="todo"))
 
     def test_also_checks_the_files_of_a_slice_under_way(self) -> None:
         same = PLAN.replace("`Side`", "`Chain`")

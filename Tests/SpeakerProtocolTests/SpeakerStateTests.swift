@@ -84,6 +84,7 @@ private let quiet = SpeakerState(volume: Volume(percent: 20), equalizer: .flat, 
     @Test func theNumberAfter255Is1() throws {
         #expect(CommandNumber.first.value == 1)
         #expect(CommandNumber.first.next.value == 2)
+        #expect(try #require(CommandNumber(254)).next.value == 255)
         #expect(try #require(CommandNumber(255)).next == .first)
         #expect(CommandNumber(0) == nil)
     }

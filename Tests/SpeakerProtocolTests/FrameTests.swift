@@ -103,6 +103,20 @@ private func number(_ value: UInt8) throws -> CommandNumber {
         #expect(throws: error) { try StateFrame(data: Data(bytes)) }
     }
 
+    /// Each frame has two faults or more, as for the commands.
+    @Test(arguments: [
+        ([2, 7, 9], .wrongLength(3)),
+        ([2, 7, 9, 45, 88, 2, 0, 0, 0, 254], .unsupportedVersion(2)),
+    ] as [([UInt8], FrameError)])
+    func checksInTheOrderOfTheSpec(bytes: [UInt8], error: FrameError) {
+        #expect(throws: error) { try StateFrame(data: Data(bytes)) }
+    }
+
+    @Test func readsASliceOfALargerBuffer() throws {
+        let (frame, bytes) = Self.known[0]
+        #expect(try StateFrame(data: Data([99, 99] + bytes).dropFirst(2)) == frame)
+    }
+
     @Test func zeroMeansThatNothingWasAppliedYet() throws {
         #expect(try StateFrame(data: Data([1, 0, 0, 0, 0, 0, 0, 0, 0, 0])).acknowledged == nil)
         #expect(try StateFrame(data: Data([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])).acknowledged == .first)
