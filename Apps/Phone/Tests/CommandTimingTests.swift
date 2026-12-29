@@ -73,6 +73,11 @@ import Testing
             """])
         timing.linkOpened(toSimulated: false)
         timing.heard(state(naming: 0))
+        // Somebody moves a slider. That must not fill up the measurement.
+        for (command, number) in [(first, 1), (second, 2)] as [(Data, UInt8)] {
+            timing.wrote(command)
+            timing.heard(state(naming: number))
+        }
         timing.linkEnded()
         #expect(bench.sent.count == 2)
         #expect(bench.reports.count == 1)
