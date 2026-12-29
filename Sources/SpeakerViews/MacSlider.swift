@@ -75,6 +75,8 @@ final class MouseSlider: NSSlider {
 
     /// One step of the fader, up or down.
     func step(_ direction: Double) -> Bool {
+        // Somebody else may have changed the value since the window was drawn.
+        window?.contentView?.layoutSubtreeIfNeeded()
         let next = min(max(doubleValue + direction * (fader?.step ?? 0), minValue), maxValue)
         guard isEnabled, next != doubleValue else { return false }
         doubleValue = next
