@@ -99,6 +99,31 @@ private final class TestLine {
         #expect(line.goodbye() == .end(.new))
     }
 
+    /// Found by the random run: two links were closed quickly, and both goodbyes were still on the way.
+    @Test func everyLateGoodbyeIsKeptAwayFromTheNewLink() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        _ = line.open(.new, isOver: true)
+        _ = line.close(.new)
+        #expect(line.open(.next, isOver: true))
+        #expect(line.goodbye() == nil)
+        #expect(line.goodbye() == nil)
+        #expect(line.goodbye() == .end(.next))
+    }
+
+    @Test func aWaitingLinkWaitsForEveryLateGoodbye() {
+        _ = line.open(.old, isOver: true)
+        _ = line.close(.old)
+        _ = line.open(.new, isOver: true)
+        _ = line.close(.new)
+        #expect(!line.open(.next, isOver: false))
+        #expect(line.goodbye() == nil)
+        #expect(line.connected() == nil)
+        #expect(line.goodbye() == .connect)
+        #expect(line.connected() == .next)
+        #expect(line.goodbye() == .end(.next))
+    }
+
     /// The headers don't promise a goodbye for an attempt that never connected. When the new link is connected,
     /// the old goodbye can't come any more, because the callbacks keep their order.
     @Test func aGoodbyeThatNeverCameHidesNoDrop() {
