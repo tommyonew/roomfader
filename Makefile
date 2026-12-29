@@ -1,10 +1,13 @@
 LOCK := lockf -k -t 7200 $(HOME)/Projects/.heavy-job.lock
 
-.PHONY: help next test verify
+SIMULATOR := iPhone 17
+
+.PHONY: help next test app verify
 
 help:
 	@echo "make next     the slices that are ready to build"
 	@echo "make test     package tests, no simulator"
+	@echo "make app      the phone app and its interface tests, on one simulator"
 	@echo "make verify   everything that exists so far"
 
 next:
@@ -14,4 +17,15 @@ test:
 	@python3 scripts/test_next.py
 	@$(LOCK) swift test
 
-verify: test
+# One lock for the whole run. The simulator is shut down at the end, also after a failure,
+# but not when it was running before: then somebody else is using it.
+app:
+	@cd Apps/Phone && xcodegen generate --quiet
+	@rm -rf build/Phone.xcresult
+	@$(LOCK) bash -c 'xcrun simctl list devices booted | grep -qF "$(SIMULATOR) (" || \
+		trap "xcrun simctl shutdown \"$(SIMULATOR)\" 2>/dev/null" EXIT; \
+		xcodebuild test -project Apps/Phone/Roomfader.xcodeproj -scheme Roomfader \
+		-destination "platform=iOS Simulator,name=$(SIMULATOR)" -parallel-testing-enabled NO \
+		-derivedDataPath build/DerivedData -resultBundlePath build/Phone.xcresult'
+
+verify: test app
