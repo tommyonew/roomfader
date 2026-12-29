@@ -4,22 +4,21 @@ import SpeakerClient
 enum Screen: Equatable {
     case message(Message)
     case list([NearbySpeaker], problem: String?)
+    case remote(Remote)
 
     init(_ state: SessionState) {
-        self = .message(Message(symbol: "", title: "", text: "", actions: []))
+        self = switch state {
+        case .idle: .message(.welcome)
+        case .searching(let found, let failure): .list(found, problem: failure?.reason)
+        case .connecting(let speaker): .message(.connecting(to: speaker.name))
+        case .connected(let speaker, _): .remote(Remote(name: speaker.name))
+        case .reconnecting(let speaker, _, _): .remote(Remote(name: speaker.name))
+        case .lost(let speaker): .message(.lost(speaker.name))
+        case .blocked(let problem): .message(.blocked(problem))
+        }
     }
 }
 
-/// A screen with something to read and something to choose.
-struct Message: Equatable {
-    let symbol: String
-    let title: String
-    let text: String
-    var isBusy = false
-    /// The first one is the one that most people want.
-    let actions: [Action]
-}
-
-enum Action: String {
-    case none = ""
+struct Remote: Equatable {
+    let name: String
 }
