@@ -15,9 +15,7 @@ import SpeakerClient
     private var lines: [UUID: SpeakerLine<BluetoothLink>] = [:]
 
     /// The first search asks the person for permission, and not this call.
-    public convenience init() {
-        self.init(radio: SystemCentral())
-    }
+    public convenience init() { self.init(radio: SystemCentral()) }
 
     init(radio: any CentralRadio) {
         self.radio = radio

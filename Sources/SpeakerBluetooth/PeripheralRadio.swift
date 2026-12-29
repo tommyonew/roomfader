@@ -21,10 +21,9 @@ import CoreBluetooth
 }
 
 enum PeripheralEvent {
-    case status(BluetoothStatus)
+    case status(BluetoothStatus), readyToSend
     case serviceAdded((any Error)?), advertisingStarted((any Error)?)
     case subscribed(UUID), unsubscribed(UUID)
-    case readyToSend
 }
 
 struct PhoneWrite { let phone: UUID, offset: Int, value: Data }
