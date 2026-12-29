@@ -18,8 +18,8 @@ struct SpeakerLine<Link: Equatable> {
     }
 
     private var stage = Stage.free
-    /// The goodbye of an old connection can still come. It must not end the link that uses the line by then.
-    private var owesGoodbye = false
+    /// How many old connections can still send their goodbye. None of them may end the link that uses the line by then.
+    private var lateGoodbyes = 0
 
     /// The only link that may hear something about services, writes and states.
     var connectedLink: Link? {
@@ -42,7 +42,7 @@ struct SpeakerLine<Link: Equatable> {
         switch stage {
         case .connecting(link), .connected(link):
             stage = .leaving(next: nil)
-            owesGoodbye = true
+            lateGoodbyes += 1
             return true
         // It has waited in vain. The goodbye may never come, so the next link doesn't wait for it again.
         case .leaving(next: link):
@@ -57,25 +57,26 @@ struct SpeakerLine<Link: Equatable> {
         guard case .connecting(let link) = stage else { return nil }
         stage = .connected(link)
         // The callbacks keep their order, so nothing old can come any more.
-        owesGoodbye = false
+        lateGoodbyes = 0
         return link
     }
 
     /// A connection is over, or an attempt has failed.
     mutating func goodbye() -> Step? {
-        let isLate = owesGoodbye
-        owesGoodbye = false
+        let isLate = lateGoodbyes > 0
+        if isLate { lateGoodbyes -= 1 }
         switch stage {
-        case .leaving(let next?):
-            stage = .connecting(next)
-            return .connect
         case .connecting(let link) where !isLate, .connected(let link) where !isLate:
             stage = .free
             return .end(link)
-        case .leaving: stage = .free
-        case .free, .connecting, .connected: break
+        case .leaving(let next?) where lateGoodbyes == 0:
+            stage = .connecting(next)
+            return .connect
+        case .leaving(nil) where lateGoodbyes == 0:
+            stage = .free
+            return nil
+        case .free, .connecting, .connected, .leaving: return nil
         }
-        return nil
     }
 
     /// Bluetooth can't be used any more, so every connection is dead. Returns the link that must hear it.
@@ -85,7 +86,7 @@ struct SpeakerLine<Link: Equatable> {
         case .free: return nil
         case .leaving(let next): return next
         case .connecting(let link), .connected(let link):
-            owesGoodbye = true
+            lateGoodbyes += 1
             return link
         }
     }
