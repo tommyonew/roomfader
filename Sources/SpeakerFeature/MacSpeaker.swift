@@ -21,7 +21,7 @@ import SpeakerProtocol
     public var phoneCount: Int { bluetooth.phoneCount }
     public var problems: [SpeakerProblem] {
         var problems: [SpeakerProblem] = []
-        if let soundFailure { problems.append(.sound(soundFailure)) }
+        if let failure = sound.failure { problems.append(.sound(failure)) }
         if let reason = bluetooth.problem { problems.append(.bluetooth(reason)) }
         if case .failed(let code) = bluetooth.advertising { problems.append(.advertising(code: code)) }
         return problems
@@ -33,12 +33,10 @@ import SpeakerProtocol
     private let clock: any Clock<Duration>
     /// The time since this speaker was made.
     private let time: () -> Duration
-    /// The sound only shows what ended it later. What its start throws is kept here.
-    private var startFailure: SoundError?
-    private var soundFailure: SoundError? { startFailure ?? sound.failure }
     @ObservationIgnored private var phase = Phase.new
     @ObservationIgnored private var lastReport = Duration.zero
     @ObservationIgnored private var nextReport: Task<Void, Never>?
+    @ObservationIgnored private var fadeOut: Task<Void, Never>?
 
     /// Makes the music, which takes a moment. So make one speaker, and keep it.
     public convenience init(name: String) {
@@ -52,6 +50,7 @@ import SpeakerProtocol
         self.clock = clock
         time = clock.stopwatch()
         bluetooth.beforeFrames = { [weak self] in self?.reportSound() }
+        sound.whenItBreaksOff = { [weak self] in self?.pauseAtOnce() }
     }
 
     /// Once, when the app opens. The system may then ask the person for Bluetooth.
@@ -64,61 +63,67 @@ import SpeakerProtocol
         reportRegularly()
     }
 
-    /// Once, before the app quits. It returns when the music has faded out, because a sudden end clicks.
+    /// Before the app quits. It returns when the music has faded out, because a sudden end clicks.
+    /// Called a second time, it waits for the same fade. Nothing opens again after it.
     public func end() async {
-        guard phase == .open else { return }
+        if phase == .open { close() }
         phase = .ended
-        nextReport?.cancel()
-        bluetooth.stop()
-        var silence = state
-        silence.isPlaying = false
-        sound.apply(silence)
-        await clock.after(Self.timeToFadeOut) { [sound] in sound.stop() }.value
+        await fadeOut?.value
     }
 
-    /// The speaker's own controls.
+    private func close() {
+        nextReport?.cancel()
+        bluetooth.stop()
+        pauseAtOnce()
+        fadeOut = clock.after(Self.timeToFadeOut) { [sound] in sound.stop() }
+    }
+
+    /// The speaker's own controls. Before the beginning and after the end nothing is heard, so they do nothing.
     public func apply(_ command: SpeakerCommand) {
+        guard phase == .open else { return }
         reportSound()
         bluetooth.change { $0.apply(command) }
     }
 
     /// An empty speaker stays paused, so that charging makes no sound.
     public func charge() {
+        guard phase == .open else { return }
         reportSound()
         bluetooth.change { $0.chargeBattery() }
     }
 
     /// Repairs only what is broken, because a new start of Bluetooth sends the phones away.
     public func tryAgain() {
-        if soundFailure != nil { startSound() }
+        guard phase == .open else { return }
+        if sound.failure != nil { startSound() }
         if case .failed = bluetooth.advertising {
             bluetooth.stop()
             bluetooth.begin(name: name)
         }
     }
 
+    /// The error is not lost: `problems` shows it as the failure of the sound.
     private func startSound() {
-        do throws(SoundError) {
-            try sound.start()
-            startFailure = nil
-        } catch {
-            // A failure that the sound shows itself also ends there, when the music comes back.
-            startFailure = sound.failure == nil ? error : nil
-        }
+        try? sound.start()
     }
 
     /// The sound gets every new state, whoever made it: a phone, a control of the Mac or the battery.
     /// Observation tells of a change just before it happens, so the new state is read one turn later.
     private func followState() {
-        guard phase == .open else { return }
-        let (state, isBroken) = withObservationTracking {
-            (bluetooth.state, soundFailure != nil)
+        let state = withObservationTracking {
+            bluetooth.state
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.followState() }
         }
+        // A broken sound never gets a state that plays. It would be heard after the repair.
+        if state.isPlaying, sound.failure != nil { pauseAtOnce() } else { sound.apply(state) }
+    }
+
+    /// No phone may show music that nobody hears. After a repair it stays paused, so it isn't loud by surprise.
+    /// The sound knows of the pause before this returns, because the fade at the end has only 0.1 seconds.
+    private func pauseAtOnce() {
+        apply(.setPlaying(false))
         sound.apply(state)
-        // No phone may show music that nobody hears. After the repair it stays paused, so it isn't loud by surprise.
-        if isBroken, state.isPlaying { apply(.setPlaying(false)) }
     }
 
     /// Comes before every change, because any of them can be a pause. The time of a pause is reported too,

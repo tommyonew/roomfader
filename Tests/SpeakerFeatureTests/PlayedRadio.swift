@@ -1,5 +1,4 @@
-import CoreBluetooth
-import SpeakerHost
+import Foundation
 import Testing
 @testable import SpeakerBluetooth
 
@@ -10,8 +9,8 @@ let blue = UUID()
 /// in SpeakerBluetoothTests, because two test targets can't share a file. It proves nothing about a radio.
 @MainActor final class PlayedRadio: PeripheralRadio {
     var onEvent: ((PeripheralEvent) -> Void)?
-    var onRead: (UUID, Int) -> Result<Data, CBATTError> = { _, _ in .failure(CBATTError(.unlikelyError)) }
-    var onWrite: ([PhoneWrite]) -> CBATTError.Code = { _ in .unlikelyError }
+    var onRead: (UUID, Int) -> Result<Data, AttributeError> = { _, _ in .failure(AttributeError(.unlikelyError)) }
+    var onWrite: ([PhoneWrite]) -> AttributeError.Code = { _ in .unlikelyError }
     private var calls: [String] = []
     private var states: [UUID: [[UInt8]]] = [:]
 

@@ -1,4 +1,4 @@
-import CoreBluetooth
+import Foundation
 import Observation
 import SpeakerAudio
 import SpeakerClient
@@ -151,7 +151,7 @@ import Testing
     /// 9 is `CBError.alreadyAdvertising`.
     @Test func aSpeakerThatPhonesCannotFindIsShownAndCanBeTriedAgain() {
         bench.open()
-        bench.radio.report(.advertisingStarted(CBError(.alreadyAdvertising)))
+        bench.radio.report(.advertisingStarted(NSError(domain: "CBErrorDomain", code: 9)))
         #expect(bench.speaker.problems == [.advertising(code: 9)])
         _ = bench.radio.newCalls()
         bench.speaker.tryAgain()

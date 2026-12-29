@@ -16,7 +16,9 @@ let package = Package(
         .target(name: "SpeakerAudio", dependencies: ["SpeakerProtocol"]),
         .target(name: "SpeakerBluetooth", dependencies: ["SpeakerClient", "SpeakerHost"]),
         .target(name: "RemoteFeature", dependencies: ["SpeakerClient"]),
-        .target(name: "SpeakerFeature", dependencies: ["SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]),
+        .target(
+            name: "SpeakerFeature", dependencies: ["SpeakerClient", "SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]
+        ),
         .testTarget(name: "SpeakerProtocolTests", dependencies: ["SpeakerProtocol"]),
         .testTarget(name: "SpeakerHostTests", dependencies: ["SpeakerHost"]),
         .testTarget(name: "SpeakerClientTests", dependencies: ["SpeakerClient", "SpeakerSimulator"]),
