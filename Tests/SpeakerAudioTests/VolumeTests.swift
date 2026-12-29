@@ -20,7 +20,7 @@ import Testing
         #expect(abs(amplitude(of: 1000, in: try sound.render(frames: second / 2)) - 0.2) < 0.0002)
     }
 
-    /// The bands are up, because a filter rings on for a moment after its input is silent.
+    /// The second state has two bands up, because a filter rings on for a moment after its input is silent.
     @Test(arguments: [state(volume: 0), state(volume: 0, Equalizer(bass: 12, treble: 12))])
     func volumeZeroIsSilent(silent: SpeakerState) throws {
         #expect(try isSilent(after: silent))
@@ -37,7 +37,8 @@ import Testing
         #expect(try sound.render(frames: second / 4).allSatisfy { $0 == 0 })
     }
 
-    /// Whether no sample is left a quarter of a second after a loud speaker got this state.
+    /// Whether nothing is left a quarter of a second after a loud speaker got this state.
+    /// The limit is 120 dB below full scale, which no loudspeaker can play.
     private func isSilent(after state: SpeakerState) throws -> Bool {
         var loud = state
         loud.volume = Volume(percent: 100)
@@ -47,6 +48,6 @@ import Testing
         try #require(before.contains { $0 > 0.1 })
         sound.apply(state)
         _ = try sound.render(frames: second / 4)
-        return try sound.render(frames: second / 4).allSatisfy { $0 == 0 }
+        return peak(of: try sound.render(frames: second / 4)) < 0.000001
     }
 }

@@ -39,6 +39,25 @@ import Testing
         #expect(abs(samples[second / 4 - 1] - 0.75) < 0.001)
     }
 
+    /// The loudspeaker asks for its first samples before `start()` has returned.
+    @Test func everyStartFadesInFromTheFirstSample() throws {
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: Double(second), channels: 1))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512))
+        let sound = SpeakerSound(output: .memory, loop: [0.2]) { engine in
+            try engine.start()
+            _ = try engine.renderOffline(512, to: buffer)
+        }
+        sound.apply(state())
+        for _ in 1...2 {
+            try sound.start()
+            var samples = Array(UnsafeBufferPointer(start: buffer.floatChannelData?[0], count: 512))
+            samples += try sound.render(frames: second / 4)
+            #expect(abs(samples[0]) < 0.001)
+            #expect(largestJump(in: samples) < 0.001)
+            sound.stop()
+        }
+    }
+
     @Test func theMusicComesBackWhenTheOutputChanges() async throws {
         let sound = try speaker(playing: tone(1000), state(volume: 50))
         _ = try sound.render(frames: second / 4)

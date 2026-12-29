@@ -2,7 +2,7 @@ import AVFAudio
 import Observation
 import SpeakerProtocol
 
-/// The number is the one that the audio system gave.
+/// The code is the one that the audio system gave.
 public enum SoundError: Error, Equatable {
     case cannotStart(code: Int)
     case cannotRender(code: Int)
