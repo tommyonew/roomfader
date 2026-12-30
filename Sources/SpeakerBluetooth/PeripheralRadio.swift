@@ -1,13 +1,16 @@
 import CoreBluetooth
 
+/// What a phone is told when its request is refused. With this name, a test can play the radio without CoreBluetooth.
+typealias AttributeError = CBATTError
+
 /// What the speaker side asks of CoreBluetooth. `SystemPeripheral` is the real one, and the tests have their own.
 /// A phone is only its id here, because `CBCentral` and `CBATTRequest` can't be made in a test.
 @MainActor protocol PeripheralRadio: AnyObject {
     var onEvent: ((PeripheralEvent) -> Void)? { get set }
     /// The state for this phone, from the byte at the offset on.
-    var onRead: (_ phone: UUID, _ offset: Int) -> Result<Data, CBATTError> { get set }
+    var onRead: (_ phone: UUID, _ offset: Int) -> Result<Data, AttributeError> { get set }
     /// One answer for all writes of one callback.
-    var onWrite: ([PhoneWrite]) -> CBATTError.Code { get set }
+    var onWrite: ([PhoneWrite]) -> AttributeError.Code { get set }
 
     /// Makes the manager, and the system may then ask for permission. Only this call may come before Bluetooth is on.
     func turnOn()

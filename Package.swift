@@ -16,12 +16,16 @@ let package = Package(
         .target(name: "SpeakerAudio", dependencies: ["SpeakerProtocol"]),
         .target(name: "SpeakerBluetooth", dependencies: ["SpeakerClient", "SpeakerHost"]),
         .target(name: "RemoteFeature", dependencies: ["SpeakerClient"]),
+        .target(
+            name: "SpeakerFeature", dependencies: ["SpeakerClient", "SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]
+        ),
         .testTarget(name: "SpeakerProtocolTests", dependencies: ["SpeakerProtocol"]),
         .testTarget(name: "SpeakerHostTests", dependencies: ["SpeakerHost"]),
         .testTarget(name: "SpeakerClientTests", dependencies: ["SpeakerClient", "SpeakerSimulator"]),
         .testTarget(name: "SpeakerAudioTests", dependencies: ["SpeakerAudio"]),
         .testTarget(name: "SpeakerBluetoothTests", dependencies: ["SpeakerBluetooth"]),
         .testTarget(name: "RemoteFeatureTests", dependencies: ["RemoteFeature", "SpeakerSimulator"]),
+        .testTarget(name: "SpeakerFeatureTests", dependencies: ["SpeakerFeature"]),
     ],
     swiftLanguageModes: [.v6]
 )

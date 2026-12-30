@@ -21,8 +21,11 @@ public enum SoundError: Error, Equatable {
     private static let framesPerRender: AVAudioFrameCount = 512
     private static let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1)
 
-    /// Why the music ended by itself. It is nil again when the music is back.
+    /// Why the output is closed. It is nil again when the output opens, and after `stop`.
     public private(set) var failure: SoundError?
+    /// Called in the turn in which the music can't go on by itself, because the headphones are gone, for example.
+    /// A turn later, a new output could be there already.
+    @ObservationIgnored public var whenItBreaksOff: (@MainActor () -> Void)?
 
     let engine = AVAudioEngine()
     private let filters = AVAudioUnitEQ(numberOfBands: Band.allCases.count)
@@ -64,15 +67,15 @@ public enum SoundError: Error, Equatable {
     }
 
     /// Opens the output. The music plays when the state says so.
+    /// After a failure it is silent until it gets a state again, because the one from before may be old.
     public func start() throws(SoundError) {
         guard !engine.isRunning else { return }
-        guard let format = Self.format else { throw .cannotStart(code: Int(kAudioFormatUnsupportedDataFormatError)) }
-        do {
-            try connect(format)
-            playback.isStarting.store(true, ordering: .relaxed)
-            try startEngine(engine)
+        do throws(SoundError) {
+            try open()
         } catch {
-            throw .cannotStart(code: (error as NSError).code)
+            playback.loudness.store(0, ordering: .relaxed)
+            failure = error
+            throw error
         }
         isStarted = true
         failure = nil
@@ -81,6 +84,7 @@ public enum SoundError: Error, Equatable {
     /// Closes the output at once. To fade out first, apply a paused state.
     public func stop() {
         isStarted = false
+        failure = nil
         engine.stop()
     }
 
@@ -104,6 +108,17 @@ public enum SoundError: Error, Equatable {
         return samples
     }
 
+    private func open() throws(SoundError) {
+        guard let format = Self.format else { throw .cannotStart(code: Int(kAudioFormatUnsupportedDataFormatError)) }
+        do {
+            try connect(format)
+            playback.isStarting.store(true, ordering: .relaxed)
+            try startEngine(engine)
+        } catch {
+            throw .cannotStart(code: (error as NSError).code)
+        }
+    }
+
     /// Only before the first start. Connected a second time, the mixer would play 3 dB quieter.
     private func connect(_ format: AVAudioFormat) throws {
         guard !engine.attachedNodes.contains(filters) else { return }
@@ -123,7 +138,7 @@ public enum SoundError: Error, Equatable {
     @objc nonisolated private func outputChanged() {
         Task { @MainActor in
             guard isStarted else { return }
-            do throws(SoundError) { try start() } catch { failure = error }
+            do throws(SoundError) { try start() } catch { whenItBreaksOff?() }
         }
     }
 }
