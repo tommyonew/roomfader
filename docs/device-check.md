@@ -4,7 +4,7 @@ The iOS Simulator has no Bluetooth, and a simulated speaker proves nothing about
 
 | | |
 | --- | --- |
-| Date | 2026-12-30, checks 1 to 6 |
+| Date | 2026-12-30, all but check 9 |
 | iPhone | iPhone 11, iOS 27.3.1 |
 | Mac | Mac mini (M1), macOS 26.6.2 |
 | Commit | the merge of S09, 2026-12-30, debug build |
@@ -56,11 +56,11 @@ Write `passed`, or what happened instead. Write `not done` if you left one out.
 | 5a | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | passed |
 | 5b | **The same the other way round.** Hold the volume on the Mac with the mouse at about 80 for a few seconds. Set 10 on the iPhone. Move the mouse on, then let go. | The knob on the Mac goes to 10 and stays there. It gets no louder. | passed, with about 23 instead of 10 |
 | 6 | **Walk away and back.** While you drag, walk away until the controls are locked. Somebody reads the volume on the Mac now. Come back within 20 seconds. | The app says which try it is. Then "Connected" by itself. The volume on the Mac is still the one that was read. | passed. The Mac had the phone back after 7 seconds, and its volume stayed at 12 |
-| 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | not done yet |
-| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | not done yet |
-| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. A wireless mouse or keyboard stops working too, so have another way to turn it on. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | not done yet |
-| 9 | **A second phone.** Install the app on another iPhone, connect it too, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | not done yet |
-| 10 | **200 timed commands**, see below. | The first line of the file says "Speaker over Bluetooth: 200 of 200 commands answered". The numbers count as they are. | not done yet |
+| 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | passed. The Mac app was closed for 68 seconds |
+| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | passed |
+| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. A wireless mouse or keyboard stops working too, so have another way to turn it on. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | passed. Bluetooth was off for 12 seconds, switched by a script. The iPhone was back 2 seconds after that |
+| 9 | **A second phone.** Install the app on another iPhone, connect it too, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | not done, there was no second iPhone |
+| 10 | **200 timed commands**, see below. | The first line of the file says "Speaker over Bluetooth: 200 of 200 commands answered". The numbers count as they are. | passed: 200 of 200, median 79.7 ms, see [the file](results/command-times-1.txt) |
 
 ## The timed commands
 
