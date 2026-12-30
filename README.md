@@ -98,4 +98,4 @@ Swift 6 with strict concurrency, SwiftUI, CoreBluetooth and AVAudioEngine. iOS 1
 
 ## How it was built
 
-With Claude Code, in small slices. The code of each slice started with failing tests. Then an agent that had not written it reviewed it. For most slices, errors were planted on purpose to see whether the tests notice them.
+With Claude Code, in small slices. The code of the apps started with failing tests. Then an agent that had not written it reviewed it. For most slices, errors were planted on purpose to see whether the tests notice them.
