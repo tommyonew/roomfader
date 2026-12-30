@@ -4,6 +4,10 @@ An iPhone app that controls a speaker over Bluetooth, and a Mac app that is the 
 
 **It works over Bluetooth between a real iPhone 11 and a Mac.** All but one of the checks in [the list](docs/device-check.md) passed on 2026-12-30. Two phones at the same time were not tried yet.
 
+[<img src="docs/pictures/video.png" width="560" alt="Video: the iPhone and the Mac side by side, both show the same volume and sound">](docs/video/roomfader.mp4)
+
+[Watch the video](docs/video/roomfader.mp4), 42 seconds, with sound. It shows the screen of a real iPhone 11 next to the window of the Mac, connected over Bluetooth. It was only shortened and made louder.
+
 | iPhone | Mac |
 | --- | --- |
 | <img src="docs/pictures/phone.png" width="260" alt="The iPhone app with volume, five presets and five bands, connected to the simulated speaker"> | <img src="docs/pictures/mac.png" width="260" alt="The Mac app with the same controls, one phone connected, the music plays"> |
