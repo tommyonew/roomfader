@@ -36,6 +36,22 @@ private let music = Music.loop()
         }
     }
 
+    /// The drums are measured by their hiss, which the bass and the chords hardly have. Without the hat, it is
+    /// below 0.012 on every half beat that has no snare.
+    @Test(arguments: 0..<4) func theHatPlaysOnEachHalfBeatAndTheSnareOnTwoBeats(bar: Int) {
+        let hiss = (0..<8).map { half in level(of: steps(in: beginning(of: half, in: bar, lasting: 480))) }
+        for half in [0, 1, 3, 4, 5, 7] { #expect(hiss[half] > 0.03, "half beat \(half)") }
+        // The snare comes on top of the hat: 1.3 times as much hiss as on the next half beat, and the same without it.
+        for half in [2, 6] { #expect(hiss[half] > 1.15 * hiss[half + 1], "half beat \(half)") }
+    }
+
+    /// The bass begins on beats 0, 1.5, 2.5 and 3.5, the kick only on 0 and 2.5.
+    @Test(arguments: 0..<4) func theKickPlaysWithTheBassOnTwoBeats(bar: Int) {
+        let low = (0..<8).map { half in level(of: smooth(beginning(of: half, in: bar, lasting: 4_800))) }
+        #expect(low[0] > 1.15 * low[3])
+        #expect(low[5] > 1.15 * low[7])
+    }
+
     @Test func allBandsAtTwelveDoNotClip() throws {
         let loudest = peak(of: try play(SpeakerSound(output: .memory, loop: music), raised))
         #expect(loudest <= 1)
@@ -57,5 +73,18 @@ private let music = Music.loop()
         sound.apply(state(equalizer))
         try sound.start()
         return try sound.render(frames: seconds.map { $0 * second } ?? music.count + second)
+    }
+
+    /// A half beat is 14,400 samples long.
+    private func beginning(of half: Int, in bar: Int, lasting frames: Int) -> [Float] {
+        Array(music[((bar * 8 + half) * 14_400)...].prefix(frames))
+    }
+
+    /// From each sample to the next. Only high sounds make large steps.
+    private func steps(in samples: [Float]) -> [Float] { zip(samples, samples.dropFirst()).map { $1 - $0 } }
+
+    /// The mean of 96 neighbours, which leaves little above 500 hertz.
+    private func smooth(_ samples: [Float]) -> [Float] {
+        (0..<(samples.count - 96)).map { vDSP.mean(samples[$0..<($0 + 96)]) }
     }
 }
