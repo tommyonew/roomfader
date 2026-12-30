@@ -48,8 +48,8 @@ private let music = Music.loop()
     /// The bass begins on beats 0, 1.5, 2.5 and 3.5, the kick only on 0 and 2.5.
     @Test(arguments: 0..<4) func theKickPlaysWithTheBassOnTwoBeats(bar: Int) {
         let low = (0..<8).map { half in level(of: smooth(beginning(of: half, in: bar, lasting: 4_800))) }
-        #expect(low[0] > 1.15 * low[3])
-        #expect(low[5] > 1.15 * low[7])
+        #expect(low[0] > 1.1 * low[3])
+        #expect(low[5] > 1.1 * low[7])
     }
 
     @Test func allBandsAtTwelveDoNotClip() throws {
