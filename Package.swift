@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "PhoneKit", targets: ["RemoteFeature", "SpeakerBluetooth", "SpeakerSimulator"]),
-        .library(name: "SpeakerKit", targets: ["SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]),
+        .library(name: "SpeakerKit", targets: ["SpeakerFeature"]),
     ],
     targets: [
         .target(name: "SpeakerProtocol"),
@@ -15,15 +15,18 @@ let package = Package(
         .target(name: "SpeakerSimulator", dependencies: ["SpeakerClient", "SpeakerHost"]),
         .target(name: "SpeakerAudio", dependencies: ["SpeakerProtocol"]),
         .target(name: "SpeakerBluetooth", dependencies: ["SpeakerClient", "SpeakerHost"]),
-        .target(name: "RemoteFeature", dependencies: ["SpeakerClient"]),
+        .target(name: "SpeakerViews", dependencies: ["SpeakerProtocol"]),
+        .target(name: "RemoteFeature", dependencies: ["SpeakerClient", "SpeakerViews"]),
         .target(
-            name: "SpeakerFeature", dependencies: ["SpeakerClient", "SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]
+            name: "SpeakerFeature",
+            dependencies: ["SpeakerViews", "SpeakerClient", "SpeakerHost", "SpeakerAudio", "SpeakerBluetooth"]
         ),
         .testTarget(name: "SpeakerProtocolTests", dependencies: ["SpeakerProtocol"]),
         .testTarget(name: "SpeakerHostTests", dependencies: ["SpeakerHost"]),
         .testTarget(name: "SpeakerClientTests", dependencies: ["SpeakerClient", "SpeakerSimulator"]),
         .testTarget(name: "SpeakerAudioTests", dependencies: ["SpeakerAudio"]),
         .testTarget(name: "SpeakerBluetoothTests", dependencies: ["SpeakerBluetooth"]),
+        .testTarget(name: "SpeakerViewsTests", dependencies: ["SpeakerViews"]),
         .testTarget(name: "RemoteFeatureTests", dependencies: ["RemoteFeature", "SpeakerSimulator"]),
         .testTarget(name: "SpeakerFeatureTests", dependencies: ["SpeakerFeature"]),
     ],

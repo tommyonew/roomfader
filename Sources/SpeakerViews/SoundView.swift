@@ -1,14 +1,24 @@
 import SpeakerProtocol
 import SwiftUI
 
+package extension SpeakerState {
+    /// Found by its gains, because the speaker doesn't know presets. Nil for a setting of the person's own.
+    var preset: Preset? { Preset(equalizer) }
+}
+
 /// The presets and the five bands.
-struct SoundView: View {
-    let remote: Remote
-    let send: (SpeakerCommand) -> Void
+package struct SoundView: View {
+    private let speaker: SpeakerState
+    private let send: (SpeakerCommand) -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
 
-    var body: some View {
+    package init(speaker: SpeakerState, send: @escaping (SpeakerCommand) -> Void) {
+        self.speaker = speaker
+        self.send = send
+    }
+
+    package var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Sound").font(.headline).accessibilityAddTraits(.isHeader)
             presets
@@ -23,7 +33,7 @@ struct SoundView: View {
     }
 
     private func button(for preset: Preset) -> some View {
-        let isMarked = preset == remote.preset
+        let isMarked = preset == speaker.preset
         return Button { send(.setEqualizer(preset.equalizer)) } label: {
             Text(preset.name)
                 .font(.subheadline.weight(.medium))
@@ -56,7 +66,7 @@ struct SoundView: View {
     }
 
     private func value(of band: Band) -> some View {
-        Text(remote.speaker.equalizer[band].text).foregroundStyle(Paint.quiet).monospacedDigit()
+        Text(speaker.equalizer[band].text).foregroundStyle(Paint.quiet).monospacedDigit()
     }
 
     /// As wide as the longest value, so that the slider beside it keeps its width while it moves.
@@ -65,13 +75,10 @@ struct SoundView: View {
     }
 
     private func fader(for band: Band) -> some View {
-        let gain = remote.speaker.equalizer[band]
+        let gain = speaker.equalizer[band]
         return Fader(
-            name: band.name, spoken: gain.spoken, position: gain.decibels, range: -12...12, step: 1, middle: 0
-        ) {
-            let new = Gain(decibels: $0)
-            send(.setGain(band, new))
-            return new.decibels
-        }
+            name: band.name, spoken: gain.spoken, position: gain.decibels, range: -12...12, step: 1, grain: 0.5,
+            middle: 0
+        ) { send(.setGain(band, Gain(decibels: $0))) }
     }
 }

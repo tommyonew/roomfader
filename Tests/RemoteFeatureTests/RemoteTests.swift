@@ -2,6 +2,7 @@ import SpeakerClient
 import SpeakerProtocol
 import Testing
 @testable import RemoteFeature
+@testable import SpeakerViews
 
 private func speaker(_ equalizer: Equalizer = .flat, isPlaying: Bool = false) -> SpeakerState {
     SpeakerState(
@@ -41,14 +42,14 @@ private func remote(_ state: SessionState) -> Remote? {
         (Equalizer(bass: 4, lowMid: 2.5, mid: 0, highMid: -1.5, treble: -2.5), nil),
     ] as [(Equalizer, Preset?)])
     func aPresetIsMarkedWhenItsGainsMatch(equalizer: Equalizer, preset: Preset?) {
-        #expect(remote(.connected(to: kitchen, showing: speaker(equalizer)))?.preset == preset)
-        #expect(remote(.reconnecting(to: kitchen, last: speaker(equalizer), attempt: 1))?.preset == preset)
+        #expect(remote(.connected(to: kitchen, showing: speaker(equalizer)))?.speaker.preset == preset)
+        #expect(remote(.reconnecting(to: kitchen, last: speaker(equalizer), attempt: 1))?.speaker.preset == preset)
     }
 
     @Test func theButtonAsksForTheOppositeAndSaysWhatIsNow() {
-        let paused = remote(.connected(to: kitchen, showing: speaker()))?.playButton
+        let paused = remote(.connected(to: kitchen, showing: speaker()))?.speaker.playButton
         #expect(paused == PlayButton(label: "Play", value: "Paused", symbol: "play.fill", command: .setPlaying(true)))
-        let playing = remote(.connected(to: kitchen, showing: speaker(isPlaying: true)))?.playButton
+        let playing = remote(.connected(to: kitchen, showing: speaker(isPlaying: true)))?.speaker.playButton
         #expect(playing == PlayButton(label: "Pause", value: "Playing", symbol: "pause.fill", command: .setPlaying(false)))
     }
 }

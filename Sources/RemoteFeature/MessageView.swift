@@ -1,3 +1,4 @@
+import SpeakerViews
 import SwiftUI
 
 struct MessageView: View {

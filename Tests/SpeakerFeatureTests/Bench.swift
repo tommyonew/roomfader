@@ -37,7 +37,7 @@ import SpeakerProtocol
     }
 
     /// A whole number of hertz, so that the tone repeats without a step.
-    init(hertz: Int = 1000, isOutputThere: Bool = true) {
+    init(hertz: Int = 1000, isOutputThere: Bool = true, name: String = "Kitchen") {
         let tone = (0..<48_000).map { frame in
             let angle = 2 * Double.pi * Double(hertz * frame % 48_000) / 48_000
             return Float(0.2 * sin(angle))
@@ -48,7 +48,7 @@ import SpeakerProtocol
             try output.open()
             try engine.start()
         }
-        speaker = MacSpeaker(name: "Kitchen", bluetooth: BluetoothSpeaker(radio: radio), sound: sound, clock: clock)
+        speaker = MacSpeaker(name: name, bluetooth: BluetoothSpeaker(radio: radio), sound: sound, clock: clock)
     }
 
     /// As on a good day: the app opens, Bluetooth is on, and two phones connect.

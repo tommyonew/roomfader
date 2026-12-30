@@ -27,7 +27,8 @@ import SpeakerProtocol
         return problems
     }
 
-    private let name: String
+    /// As phones see it.
+    let name: String
     private let bluetooth: BluetoothSpeaker
     private let sound: SpeakerSound
     private let clock: any Clock<Duration>
@@ -44,7 +45,7 @@ import SpeakerProtocol
     }
 
     init(name: String, bluetooth: BluetoothSpeaker, sound: SpeakerSound, clock: any Clock<Duration>) {
-        self.name = name
+        self.name = name.shortenedForAdvertising
         self.bluetooth = bluetooth
         self.sound = sound
         self.clock = clock
