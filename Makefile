@@ -1,11 +1,14 @@
-LOCK := lockf -k -t 7200 $(HOME)/Projects/.heavy-job.lock
+# On the Mac where this was written, other projects build too, so the heavy commands take turns. Elsewhere there is
+# no such file, and nothing waits.
+TURNS := $(HOME)/Projects/.heavy-job.lock
+LOCK := $(if $(wildcard $(TURNS)),lockf -k -t 7200 $(TURNS))
 
 SIMULATOR := iPhone 17
 
 .PHONY: help next test app speaker pictures verify
 
 help:
-	@echo "make next     the slices that are ready to build"
+	@$(if $(wildcard PLAN.md),echo "make next     the slices that are ready to build")
 	@echo "make test     package tests, no simulator"
 	@echo "make app      the phone app and its interface tests, on one simulator"
 	@echo "make speaker  builds the Mac app, and doesn't start it"
@@ -15,9 +18,12 @@ help:
 next:
 	@python3 scripts/next.py PLAN.md PROGRESS.md
 
+# A test process can end early and still report success. So the tests that ran are counted.
 test:
 	@python3 scripts/test_next.py
-	@$(LOCK) swift test
+	@mkdir -p build
+	@$(LOCK) bash -c 'set -o pipefail; swift test 2>&1 | tee build/test.log'
+	@python3 scripts/count_tests.py build/test.log Tests
 
 # One lock for the whole run. The simulator is shut down at the end, also after a failure,
 # but not when it was running before: then somebody else is using it.
