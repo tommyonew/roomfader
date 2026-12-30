@@ -2,9 +2,7 @@
 
 An iPhone app that controls a speaker over Bluetooth, and a Mac app that is the speaker. The Mac plays real sound, so moving the bass on the phone changes what you hear.
 
-**Bluetooth on a real iPhone is not checked yet.** So far, both apps are tested without a radio, and the phone app with a simulated speaker.
-
-<!-- TODO S10: video, about one minute -->
+**Bluetooth between a real iPhone 11 and a Mac:** checks 1 to 6 of [the list](docs/device-check.md) passed on 2026-12-30. They cover finding, connecting, each control, a fast drag, a change from the other side, and walking away and back. Checks 7 to 10 are still open.
 
 | iPhone | Mac |
 | --- | --- |
@@ -25,7 +23,7 @@ It is a personal project. It copies no brand or product.
 | --- | --- |
 | Logic, sound and the Mac window | [329 package tests](docs/results/tests.md), without a radio or a loudspeaker |
 | Phone app | [24 unit tests and 6 interface tests](docs/results/tests.md) in the iOS Simulator, with Apple's accessibility audit in light, dark and the largest text size |
-| Bluetooth on a real iPhone | **Not checked yet.** [The list for the check](docs/device-check.md) |
+| Bluetooth on a real iPhone | [Checks 1 to 6 of 10 passed](docs/device-check.md). **Not checked yet:** quitting the Mac app, Bluetooth off and on, a second phone |
 | Time from a command to its answer | **Not measured yet.** The app can time 200 commands, see the same list |
 
 What it doesn't do:

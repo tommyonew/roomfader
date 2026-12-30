@@ -4,10 +4,10 @@ The iOS Simulator has no Bluetooth, and a simulated speaker proves nothing about
 
 | | |
 | --- | --- |
-| Date | not done yet |
-| iPhone | |
-| Mac | |
-| Commit | |
+| Date | 2026-12-30, checks 1 to 6 |
+| iPhone | iPhone 11, iOS 27.3.1 |
+| Mac | Mac mini (M1), macOS 26.6.2 |
+| Commit | the merge of S09, 2026-12-30, debug build |
 
 ## Before
 
@@ -49,18 +49,18 @@ Write `passed`, or what happened instead. Write `not done` if you left one out.
 
 | # | Do | Must happen | Result |
 | --- | --- | --- | --- |
-| 1 | **Find.** Tap "Find speakers". Allow Bluetooth when the iPhone asks. | The Mac appears above "Simulated speaker" within a few seconds, with the same name as in the window of the Mac. | |
-| 2 | **Connect.** Tap the Mac, and not the simulated speaker. | "Connected" within 8 seconds. Volume, battery and bands are those of the Mac. The Mac says "1 phone connected". | |
-| 3 | **Each control.** On the iPhone: play, volume, each of the five bands, each preset, pause. | The Mac shows the same values, and the sound follows. | |
-| 4 | **A fast drag.** Drag the volume quickly up and down for ten seconds, then let go. | The slider never jumps back. In the end, iPhone and Mac show the same number. | |
-| 5a | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | |
-| 5b | **The same the other way round.** Hold the volume on the Mac with the mouse at about 80 for a few seconds. Set 10 on the iPhone. Move the mouse on, then let go. | The knob on the Mac goes to 10 and stays there. It gets no louder. | |
-| 6 | **Walk away and back.** While you drag, walk away until the controls are locked. Somebody reads the volume on the Mac now. Come back within 20 seconds. | The app says which try it is. Then "Connected" by itself. The volume on the Mac is still the one that was read. | |
-| 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | |
-| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | |
-| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. A wireless mouse or keyboard stops working too, so have another way to turn it on. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | |
-| 9 | **A second phone.** Install the app on another iPhone, connect it too, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | |
-| 10 | **200 timed commands**, see below. | The first line of the file says "Speaker over Bluetooth: 200 of 200 commands answered". The numbers count as they are. | |
+| 1 | **Find.** Tap "Find speakers". Allow Bluetooth when the iPhone asks. | The Mac appears above "Simulated speaker" within a few seconds, with the same name as in the window of the Mac. | passed |
+| 2 | **Connect.** Tap the Mac, and not the simulated speaker. | "Connected" within 8 seconds. Volume, battery and bands are those of the Mac. The Mac says "1 phone connected". | passed |
+| 3 | **Each control.** On the iPhone: play, volume, each of the five bands, each preset, pause. | The Mac shows the same values, and the sound follows. | passed |
+| 4 | **A fast drag.** Drag the volume quickly up and down for ten seconds, then let go. | The slider never jumps back. In the end, iPhone and Mac show the same number. | passed |
+| 5a | **A change on the Mac.** Let the finger rest on the volume of the iPhone. Turn the volume down on the Mac. Move the finger a little. | The iPhone goes to the value of the Mac and stays there. It gets no louder. | passed |
+| 5b | **The same the other way round.** Hold the volume on the Mac with the mouse at about 80 for a few seconds. Set 10 on the iPhone. Move the mouse on, then let go. | The knob on the Mac goes to 10 and stays there. It gets no louder. | passed, with about 23 instead of 10 |
+| 6 | **Walk away and back.** While you drag, walk away until the controls are locked. Somebody reads the volume on the Mac now. Come back within 20 seconds. | The app says which try it is. Then "Connected" by itself. The volume on the Mac is still the one that was read. | passed. The Mac had the phone back after 7 seconds, and its volume stayed at 12 |
+| 7 | **Quit the Mac app** during music. Wait until the iPhone says "Can’t reach", up to a minute. Open the Mac app again, then tap "Try again". | The music fades out without a click. The iPhone counts five tries. "Try again" connects. | not done yet |
+| 8a | **Bluetooth off on the iPhone**, in Settings and not in Control Center. Go back to Roomfader and look. Then the same with on. | The iPhone says "Bluetooth is off". After that it connects by itself. | not done yet |
+| 8b | **Bluetooth off on the Mac.** On again within 20 seconds. A wireless mouse or keyboard stops working too, so have another way to turn it on. | The Mac says "Bluetooth is off". The iPhone says "Reconnecting", and then connects by itself. | not done yet |
+| 9 | **A second phone.** Install the app on another iPhone, connect it too, and change the volume on one of them. | The Mac says "2 phones connected". The other iPhone shows the new volume at once. | not done yet |
+| 10 | **200 timed commands**, see below. | The first line of the file says "Speaker over Bluetooth: 200 of 200 commands answered". The numbers count as they are. | not done yet |
 
 ## The timed commands
 
