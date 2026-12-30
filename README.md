@@ -6,8 +6,10 @@ An iPhone app that controls a speaker over Bluetooth, and a Mac app that is the 
 
 | iPhone | Mac |
 | --- | --- |
-| <img src="docs/pictures/phone.png" width="260" alt="The iPhone app with volume, five presets and five bands, connected to the simulated speaker"> | <img src="docs/pictures/mac.png" width="260" alt="The Mac app with the same controls, two phones connected and the preset Punch"> |
-| In the iOS Simulator, with the simulated speaker | Drawn by a test, which plays the two phones |
+| <img src="docs/pictures/phone.png" width="260" alt="The iPhone app with volume, five presets and five bands, connected to the simulated speaker"> | <img src="docs/pictures/mac.png" width="260" alt="The Mac app with the same controls, one phone connected, the music plays"> |
+| In the iOS Simulator, with the simulated speaker | With a real iPhone 11 connected over Bluetooth |
+
+[More screenshots](docs/screenshots.md) · [Test and build results](docs/results/tests.md)
 
 - The phone finds the speakers nearby, connects to one and shows its real state: volume, five equalizer bands, playing or paused, battery.
 - A control moves at once under the finger and doesn't jump back while the speaker catches up.
