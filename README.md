@@ -2,7 +2,9 @@
 
 An iPhone app that controls a speaker over Bluetooth, and a Mac app that is the speaker. The Mac plays real sound, so moving the bass on the phone changes what you hear.
 
-<!-- TODO S10: video, about one minute, recorded by Tommy -->
+**Bluetooth on a real iPhone is not checked yet.** So far, both apps are tested without a radio, and the phone app with a simulated speaker.
+
+<!-- TODO S10: video, about one minute -->
 
 | iPhone | Mac |
 | --- | --- |
@@ -21,21 +23,21 @@ It is a personal project. It copies no brand or product.
 
 | | |
 | --- | --- |
-| Logic, sound and both windows | Package tests, without a radio or a loudspeaker: 332 tests, on 2026-12-30 |
-| Phone app | Unit tests and interface tests in the iOS Simulator, with Apple's accessibility audit in light, dark and the largest text size |
+| Logic, sound and the Mac window | [329 package tests](docs/results/tests.md), without a radio or a loudspeaker |
+| Phone app | [24 unit tests and 6 interface tests](docs/results/tests.md) in the iOS Simulator, with Apple's accessibility audit in light, dark and the largest text size |
 | Bluetooth on a real iPhone | **Not checked yet.** [The list for the check](docs/device-check.md) |
 | Time from a command to its answer | **Not measured yet.** The app can time 200 commands, see the same list |
 
 What it doesn't do:
 
-- **No pairing.** Anyone nearby with the app can connect to the speaker and change its sound.
+- **No pairing.** Any device nearby that speaks Bluetooth LE can connect to the speaker and change its sound.
 - No music from the phone. The Mac makes its own loop.
 - No work in the background, no stereo pair, no firmware updates.
 - The battery of the speaker is a pretend one.
 
 ## Run it
 
-You need a Mac with Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). There are no other packages.
+You need a Mac with Xcode 26 or later (it was built with 27.3, older ones were not tried) and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). There are no other packages.
 
 ```bash
 make test      # package tests, no simulator
@@ -96,5 +98,4 @@ Swift 6 with strict concurrency, SwiftUI, CoreBluetooth and AVAudioEngine. iOS 1
 
 ## How it was built
 
-<!-- TODO S10: Tommy decides whether this part stays, and in which words -->
-With Claude Code, in ten small slices. Each one started with failing tests, and a second agent that had not built it reviewed it and planted errors to see whether the tests notice them.
+With Claude Code, in small slices. The code of each slice started with failing tests. Then an agent that had not written it reviewed it. For most slices, errors were planted on purpose to see whether the tests notice them.
