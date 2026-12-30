@@ -11,6 +11,9 @@ import XCTest
     /// A name comes from the speaker and can be long. No text size may cut it off.
     private var speakerName: String { hasLargestText ? "Simulated speaker by the living room window" : "Simulated speaker" }
     private var look = XCUIDevice.Appearance.light
+    /// What a screen has shown only in part, and what it has shown as a whole.
+    private var cutOff: Set<String> = []
+    private var whole: Set<String> = []
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -34,7 +37,7 @@ import XCTest
     func test_everyScreenPassesTheAccessibilityAuditWithTheLargestText() throws {
         hasLargestText = true
         try auditTheWayToASpeaker()
-        try auditTheRemoteUntilItIsLost(clockSpeed: 2, secondsAway: 120)
+        try auditTheRemoteUntilItIsLost(clockSpeed: 1, secondsAway: 120)
         app.buttons["Choose another speaker"].tap()
         app.buttons[speakerName].expectToExist()
         for problem in ["off", "notAllowed", "notSupported"] { try auditBlocked(problem) }
@@ -46,8 +49,9 @@ import XCTest
         app.buttons["Find speakers"].tap()
         try audit("find", downTo: "Stop")
         app.buttons[speakerName].tap()
-        // Gone after 8 seconds, so there is time for one look. The other screens have the same colours.
-        try audit("connecting", downTo: "Cancel", inBothLooks: false)
+        // Gone after 8 seconds, so there is time for one look at what fits on the screen. The other screens have
+        // the same colours and the same button.
+        try audit("connecting", downTo: "Cancel", isSoonGone: true)
         app.staticTexts["Couldn’t connect"].expectToExist(within: 12)
         try audit("find-failed", downTo: "Stop")
     }
@@ -63,7 +67,7 @@ import XCTest
         status.firstMatch.expectToExist()
         try audit("reconnecting", downTo: "Disconnect")
         app.staticTexts["Reconnecting, try 5 of 5"].expectToExist(within: 40)
-        app.buttons["Try again"].expectToExist(within: 20)
+        app.buttons["Try again"].expectToExist(within: 30)
         try audit("lost", downTo: "Choose another speaker")
     }
 
@@ -81,17 +85,25 @@ import XCTest
         if !hasLook { change(to: look) }
     }
 
-    /// Goes on until the last button is on the screen, because the audit sees only what a person sees.
-    private func audit(_ screen: String, downTo lastButton: String, inBothLooks: Bool = true) throws {
+    /// Goes on until the last button is on the screen as a whole, because the audit sees only what a person sees.
+    private func audit(_ screen: String, downTo lastButton: String, isSoonGone: Bool = false) throws {
         app.buttons[lastButton].expectToExist()
+        cutOff = []
+        whole = []
         for part in 1...8 {
             let name = part == 1 ? screen : "\(screen)-\(part)"
             let isLastPart = try audit(part: part, name: name, isEnd: app.buttons[lastButton])
-            if inBothLooks, !hasLargestText {
+            if !isSoonGone, !hasLargestText {
                 change(to: look == .light ? .dark : .light)
                 _ = try audit(part: part, name: name, isEnd: app.buttons[lastButton])
             }
-            if isLastPart { return }
+            if isLastPart || isSoonGone {
+                if isSoonGone {
+                    XCTAssertTrue(app.buttons[lastButton].isHittable, "\(lastButton) can’t be reached on \(screen)")
+                }
+                issues += cutOff.subtracting(whole).sorted().map { "\(screen): never seen as a whole, \($0)" }
+                return
+            }
         }
         XCTFail("\(lastButton) can’t be reached on \(screen)")
     }
@@ -104,12 +116,15 @@ import XCTest
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
-        let isLastPart = button.isHittable
         noteSmallTargets(name)
+        page = app.frame.divided(atDistance: 62, from: .minYEdge).remainder
+        // A button is hittable as soon as its first line of points shows. That isn't the end of the screen yet.
+        let isLastPart = button.isHittable && page.contains(button.frame)
         // These two try other text sizes, and then a scrolled screen is at its top again. In one go with the
         // others, the contrast is measured in the wrong places. So they come last, and each part starts at the top.
         let withOtherSizes: XCUIAccessibilityAuditType = [.dynamicType, .textClipped]
         try audit(.all.subtracting(withOtherSizes), name: name)
+        noteWhatIsWhole()
         try audit(withOtherSizes, name: name)
         // Some screens go away by themselves. Then the audit has seen another one.
         XCTAssertTrue(button.exists, "\(name) was gone before its audit ended")
@@ -119,16 +134,34 @@ import XCTest
     private func audit(_ types: XCUIAccessibilityAuditType, name: String) throws {
         try app.performAccessibilityAudit(for: types) { issue in
             let element = issue.element?.description ?? "an element without a name"
-            self.issues.append("\(name): \(issue.compactDescription), \(element)")
+            if issue.auditType == .contrast, let place = issue.element?.frame, !self.page.contains(place) {
+                self.cutOff.insert(element)
+            } else {
+                self.issues.append("\(name): \(issue.compactDescription), \(element)")
+            }
             return true
         }
     }
+
+    /// The audit also measures the part of a text that is under the status bar, where iOS blurs it, or below the lower
+    /// edge of the screen. So the contrast counts where a text is whole. A text that the audit finds while it is cut
+    /// off has to be whole on another part of the same screen.
+    private func noteWhatIsWhole() {
+        for element in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        where page.contains(element.frame) {
+            whole.insert(element.description)
+        }
+    }
+
+    /// The status bar of the iPhone 17, which runs these tests, is 62 points high.
+    private var page = CGRect.zero
 
     /// Apple's audit accepts targets that are smaller than 44 points.
     private func noteSmallTargets(_ name: String) {
         for control in app.buttons.allElementsBoundByIndex + app.sliders.allElementsBoundByIndex {
             let size = control.frame.size
-            if min(size.width, size.height) < 44 { issues.append("\(name): \(control) has only \(size)") }
+            // On a scrolled screen, 44 points can come out as 43.99999999999994.
+            if min(size.width, size.height) < 43.99 { issues.append("\(name): \(control) has only \(size)") }
         }
     }
 
