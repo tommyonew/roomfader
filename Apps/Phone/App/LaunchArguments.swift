@@ -2,13 +2,14 @@ import Foundation
 import SpeakerClient
 import SpeakerSimulator
 
-/// Trouble that the interface tests ask for. No other place in the app reads launch arguments.
+/// What the interface tests and the check on a real iPhone ask for. No other place in the app reads launch arguments.
 ///
 ///     -speakerSilent YES          the speaker is in the list, but it never answers
 ///     -speakerAway 5              the first command ends the link, and the speaker is out of reach for 5 seconds
 ///     -bluetoothProblem off       also notAllowed and notSupported
 ///     -speakerName "A long name"  the simulated speaker has this name
 ///     -clockSpeed 4               the waits of the session take a quarter of their time
+///     -timeCommands 200           after connecting, sends so many commands and saves how long each took
 @MainActor struct LaunchArguments {
     /// A test gives its own.
     var values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -16,6 +17,10 @@ import SpeakerSimulator
     var clock: any Clock<Duration> {
         let speed = (values["clockSpeed"] as? String).flatMap(Int.init) ?? 1
         return speed > 1 ? FastClock(speed: speed) : ContinuousClock()
+    }
+
+    var commandsToTime: Int? {
+        (values["timeCommands"] as? String).flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil }
     }
 
     func rename(_ finder: SimulatedFinder) -> any SpeakerFinder {

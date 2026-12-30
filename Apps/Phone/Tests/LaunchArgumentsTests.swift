@@ -9,6 +9,12 @@ import Testing
         #expect(LaunchArguments(values: ["clockSpeed": speed]).clock is ContinuousClock)
     }
 
+    /// Without a sensible number, the app must not send anything by itself.
+    @Test(arguments: [("200", 200), ("0", nil), ("-5", nil), ("many", nil), (nil, nil)] as [(String?, Int?)])
+    func onlyARealNumberOfCommandsIsTimed(argument: String?, count: Int?) {
+        #expect(LaunchArguments(values: argument.map { ["timeCommands": $0] } ?? [:]).commandsToTime == count)
+    }
+
     @Test(arguments: [("YES", false), ("NO", true)])
     func onlyYesSilencesTheSpeaker(answer: String, isInReach: Bool) {
         let speaker = SimulatedSpeaker()

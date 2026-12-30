@@ -35,7 +35,7 @@ targets:
   RoomfaderTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests, App/LaunchArguments.swift]
+    sources: [Tests, App/LaunchArguments.swift, App/CommandTiming.swift]
     dependencies:
       - package: RoomfaderKit
         product: PhoneKit
